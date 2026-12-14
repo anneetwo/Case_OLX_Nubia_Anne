@@ -47,8 +47,8 @@ def relatorio_md(av, dec):
                    proporcao=lambda t: (t["pedidos"] / t["pedidos"].sum()).map("{:.1%}".format)).to_markdown(),
                "", "## Motivos nos 8.000 pedidos", "",
                dec["motivo"].value_counts().rename("pedidos").to_frame().to_markdown(), "",
-               f"Pedidos marcados para revisão humana antes do envio: **{int(dec['revisar'].sum())}**", "",
-               "**Atenção:** as regras foram ajustadas olhando o treino, então 100% aqui é otimista. "
-               "A distribuição parecida entre treino e os 8.000 pedidos é um sinal de consistência, "
-               "não uma prova de acerto."]
+               f"Envios marcados para alguém conferir antes: {int(dec['revisar'].sum())}", "",
+               "Um cuidado: ajustei as regras olhando esses 200 pedidos, então o acerto aqui é otimista. "
+               "A proporção de cada ação nos 8.000 pedidos ficou igual à do treino, o que é um bom sinal, "
+               "mas não prova que todas as decisões estão certas."]
     return "\n".join(linhas) + "\n"

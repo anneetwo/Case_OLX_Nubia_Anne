@@ -1,65 +1,74 @@
-# Decisões de arquitetura
+# Arquitetura
 
-## Visão geral
+## O caminho de um pedido
 
 ```
- comprovantes (XML, TXT, Excel)            pedidos (CSV, Slack, e-mail)
-            │                                         │
-   1. Tratamento de dados                    3. Leitura dos pedidos
-   leitores → descarte → deduplicação        um formato único + área do solicitante
-   → correção de data → centro de custo      (pelo cadastro, nunca pelo texto)
-            │                                         │
-   2. Base única de pagamentos ─────────────► 4. Extração (regras; LLM só como reserva)
-      147.206 pagamentos                              │
-                                             5. Decisão (determinística, 6 regras)
-                                                      │
-                                             6. Resposta rascunho (modelos de texto, conta mascarada)
-                                                      │
-                                   enviar ──── pedir_informacao ──── escalar → pessoa do financeiro
+comprovantes (XML, TXT, Excel)               pedidos (CSV, Slack, e-mail)
+          |                                            |
+  limpeza e junção dos arquivos                leitura num formato só
+          |                                    (a área de quem pediu vem do cadastro)
+  base única: 147.206 pagamentos                       |
+          |                                    entender o texto (regras)
+          +-------------------------------->           |
+                                               achar o pagamento e aplicar as 6 regras
+                                                       |
+                                               escrever a resposta
+                                                       |
+                                 enviar     pedir informação     escalar (vai para o financeiro)
 ```
 
-## Componentes e por que cada um existe
+## Por que fiz cada parte desse jeito
 
-| Componente | O que faz | Por que assim |
-|---|---|---|
-| `leitores.py` | Um leitor por formato, todos devolvendo o mesmo registro | Os arquivos fogem do layout. Cada leitor tem um plano B (XML quebrado lido por regex, linha de TXT fora do padrão lida por regex) para não perder pagamento em silêncio. Tudo que acontece é contado no `qa`. |
-| `consolidacao.py` | Descarta só registros sem protocolo; junta cópias; corrige datas | Descartar por data ou valor ruim fazia sumir 3.635 pagamentos reais, e o agente escalaria "sem comprovante" quando o certo era enviar. O protocolo segue a ordem das datas, então ele serve de referência para corrigir a data. |
-| `pedidos.py` | Junta os 3 canais | O canal muda só o envelope; o que importa é quem pediu e o texto. |
-| `extracao.py` | Regras (expressões regulares) | Os pedidos seguem poucos modelos de frase. Regras são grátis, instantâneas, reproduzíveis e acertam 100% no treino. |
-| `decisao.py` | Acha candidatos e aplica a política | A decisão precisa ser auditável e igual toda vez. Por isso ela nunca fica com o LLM. |
-| `resposta.py` | Modelos de texto | Garante a regra 4 por construção (conta mascarada, sem código de barras) e o limite de 5 linhas. |
-| `llm.py` | Gemini ou Ollama, opcional | Rede de segurança para frases que as regras não entendem. Só extrai campos, que são validados. |
+**Leitura dos arquivos (`src/tratamento/leitores.py`).** Fiz um leitor para cada formato, e todos devolvem o
+registro no mesmo formato. Como os arquivos não seguem o layout direito, cada leitor tem um plano B: XML quebrado
+é lido por regex, e linha de TXT fora do padrão também. Tudo o que acontece na leitura fica contado, e esses números
+viraram o relatório de qualidade dos dados.
 
-## Alternativas descartadas
+**Limpeza (`src/tratamento/consolidacao.py`).** No começo eu descartava qualquer registro com data ou valor
+inválido. Na revisão vi que isso apagava 3.635 pagamentos que existem de verdade, e o agente acabaria dizendo
+"não achei" para pedidos que tinham resposta. Agora só descarto o que não tem protocolo. Também descobri que o
+número do protocolo acompanha a ordem das datas, então uso os protocolos vizinhos para corrigir datas erradas.
 
-| Alternativa | Por que não |
-|---|---|
-| Mandar cada pedido inteiro para um LLM decidir a ação | Mais caro e lento, não reproduzível, e um erro de permissão (enviar para quem não pode) é o erro mais grave da política. Regras de permissão não podem depender de um modelo probabilístico. |
-| LLM escrevendo a resposta ao solicitante | Risco de vazar conta completa ou inventar dado. Modelos de texto cumprem a regra 4 sempre. |
-| Busca semântica (embeddings) para achar o fornecedor | Os nomes diferem por erro de digitação, não por sinônimo. Similaridade de texto (`rapidfuzz`) resolve com custo zero. |
-| Descartar registros com data ou valor inválidos | Perdia 3.635 pagamentos, 3 deles candidatos no gabarito. |
-| Aceitar qualquer nome parecido (só nota geral ≥ 88) | "Oásis Comércio" (fornecedor que não existe) chegava a casar com "Cais Comércio". Agora o nome tem que ser parecido palavra por palavra. |
+**Entender o texto (`src/agente/extracao.py`).** Os pedidos seguem poucos jeitos de escrever ("pagamento de R$ X
+para a Y, feito em Z", "da Y de março", "uns R$ 8,2 mil"...). Por isso usei regras (expressões regulares) em vez de
+IA: é de graça, é rápido e dá sempre o mesmo resultado.
 
-## Pontos de intervenção humana (human-in-the-loop)
+**Decisão (`src/agente/decisao.py`).** Essa parte é só regra, sem IA nenhuma. Se nenhum pagamento bate, o pedido é
+escalado. Se mais de um bate, o agente pergunta a data ou o valor. Se só um bate, ele confere se é folha (só RH e
+Finanças podem receber) e se a pessoa é da área dona do centro de custo. A decisão sobre quem pode ver o quê
+precisa ser previsível e fácil de auditar.
 
-1. **Toda ação `escalar` vai para uma pessoa do financeiro.** São 25% dos pedidos: sem comprovante (regra 5), área sem
-   permissão (regra 2) e folha pedida por quem não é de RH ou Finanças (regra 1). A resposta ao solicitante não revela
-   nenhum dado do pagamento nesses casos.
-2. **Envios marcados com `revisar = True` passam por um humano antes de sair** (432 dos 8.000, coluna em
-   `predicoes_detalhado.csv`). Isso acontece quando:
-   - o nome do fornecedor foi reconhecido apesar de erro de digitação;
-   - a data do pagamento foi corrigida pelo protocolo e os vizinhos discordavam (`data_incerta`);
-   - o valor do registro parece estar em centavos (`valor_suspeito`);
-   - a extração veio do LLM.
-3. **Em `pedir_informacao` o agente não lista as datas e os valores dos candidatos.** Ele ainda não sabe se o
-   solicitante tem permissão para ver aqueles pagamentos, então só pergunta o que falta.
-4. **Dados duvidosos ficam marcados, não corrigidos às cegas.** Os 325 valores suspeitos e as 21 datas incertas
-   aparecem no relatório de qualidade para o financeiro revisar na origem.
+**Resposta (`src/agente/resposta.py`).** Usei frases prontas, com os dados encaixados. Assim tenho certeza de que a
+conta aparece só com os 4 últimos dígitos e o código de barras nunca aparece.
 
-## Segurança e privacidade
+**Gemini (`src/agente/llm.py`).** Entra só quando as regras não conseguem achar nem o fornecedor nem a palavra
+"folha". Ele devolve os campos, eu valido, e a decisão continua nas regras. Na base do case isso não acontece
+nenhuma vez, mas no dia a dia as pessoas escrevem de jeitos novos.
 
-- A área do solicitante vem sempre do cadastro (e-mail ou ID do Slack). O que a pessoa escreve na assinatura não conta.
-- Solicitante fora do cadastro é escalado.
-- Nenhuma chave de API no código; o Gemini lê `GEMINI_API_KEY` do ambiente.
-- Na camada gratuita do Gemini, o Google pode usar os dados para melhorar produtos. Aqui os dados são fictícios.
-  Em produção, com dados reais de pagamento, usar a camada paga (que não usa os dados) ou o modelo local.
+## O que eu pensei e não usei
+
+- **Deixar a IA decidir cada pedido.** Sairia mais caro e mais lento, e o resultado poderia mudar de uma vez para
+  outra. Mandar comprovante para quem não pode é o erro mais grave, então não quis deixar isso nas mãos de um modelo.
+- **Deixar a IA escrever a resposta.** Ela poderia mostrar a conta inteira ou inventar algum dado.
+- **Busca semântica para achar o fornecedor.** Os nomes erram por digitação, não por sinônimo. Comparar a
+  semelhança das letras resolve, e de graça.
+- **Aceitar qualquer nome parecido.** Testei e vi que "Oásis Comércio", que não existe, virava "Cais Comércio". Agora
+  o nome precisa ser parecido palavra por palavra.
+
+## Onde entra uma pessoa
+
+1. Tudo o que é escalado vai para o financeiro: pedido sem comprovante, pessoa de outra área e folha pedida por
+   quem não é de RH ou Finanças. É mais ou menos um quarto dos pedidos. Nesses casos, a resposta não mostra nada do pagamento.
+2. Alguns envios saem marcados para alguém conferir antes (coluna `revisar` em `predicoes_detalhado.csv`, 432 de
+   8.000): quando o nome do fornecedor tinha erro de digitação, quando a data foi corrigida e eu não tinha certeza,
+   quando o valor parece estar em centavos ou quando quem leu o pedido foi o Gemini.
+3. Quando o agente pergunta a data ou o valor, ele não lista as opções, porque ainda não sabe se a pessoa pode vê-las.
+4. Os dados duvidosos não são corrigidos no chute. Ficam marcados para o financeiro olhar na origem.
+
+## Segurança
+
+- A área de quem pede sempre vem do cadastro. O que a pessoa escreve na assinatura não vale.
+- Quem não está no cadastro tem o pedido escalado.
+- Nenhuma chave de API no código.
+- Na camada gratuita do Gemini, o Google pode usar o que é enviado para melhorar os produtos dele. No case os dados
+  são fictícios, então tudo bem. Com dados reais, eu usaria a camada paga ou um modelo rodando na própria empresa.

@@ -12,7 +12,7 @@ def test_regra_4_nunca_mostra_conta_completa_nem_codigo_de_barras(pagamentos, ca
     assert "14725" not in d1["resposta_rascunho"] and "0597" not in d1["resposta_rascunho"]
     d2 = ag.decidir(pedido("Preciso do comprovante da Cais Comércio ME (8.200,00).", quem="bia@x.example"))
     assert d2["acao"] == "enviar"
-    assert not re.search(r"\d{10,}", d2["resposta_rascunho"]) and "código de barras omitido" in d2["resposta_rascunho"]
+    assert not re.search(r"\d{10,}", d2["resposta_rascunho"]) and "boleto" in d2["resposta_rascunho"]
 
 
 def test_resposta_tem_ate_5_linhas_e_cita_fornecedor_data_valor(pagamentos, cadastro_xlsx):

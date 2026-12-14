@@ -1,99 +1,89 @@
-# Case OLX: agente para pedidos de comprovante de pagamento
+# Case OLX: agente para pedidos de comprovante
 
-Áreas internas pedem ao financeiro comprovantes de pagamentos já feitos. Os pedidos chegam por CSV, Slack e
-e-mail, em texto livre. Este projeto lê 150 mil registros de comprovantes espalhados em 175 arquivos
-(XML, TXT e Excel), limpa e unifica a base, e decide para cada um dos 8.000 pedidos se o agente deve
-**enviar** o comprovante, **pedir informação** ou **escalar** para uma pessoa do financeiro, seguindo as 6 regras
-da política de atendimento.
+Esse é o meu case para a OLX. O problema: as áreas da empresa pedem ao financeiro comprovantes de pagamentos que
+já foram feitos, e os pedidos chegam por planilha, Slack e e-mail, escritos do jeito de cada um. Os comprovantes
+estão espalhados em 175 arquivos (XML, TXT e Excel) que vieram de sistemas diferentes e têm vários erros.
 
-## Resultado
+O que eu fiz foi juntar e limpar esses arquivos numa base só e montar um agente que lê cada pedido e decide uma
+de três coisas: enviar o comprovante, pedir mais informação ou passar o caso para alguém do financeiro (escalar).
+Ele segue as 6 regras da política de atendimento.
 
-| | |
-|---|---|
-| Pagamentos únicos na base tratada | 147.206 (de 149.947 registros lidos) |
-| Acerto no treino (200 pedidos com gabarito), ação e protocolo | 100% |
-| Envios indevidos no treino (o erro mais grave) | 0 |
-| Pedidos processados | 8.000 em cerca de 80 s, sem custo de API |
-| Ações nos 7.800 sem gabarito | 3.900 enviar, 1.952 escalar, 1.948 pedir informação |
+## Como ficou
 
-O acerto de 100% é otimista, porque as regras foram ajustadas olhando o treino. Detalhes e ressalvas em
-[`resultados/avaliacao_treino.md`](resultados/avaliacao_treino.md).
+- Li 149.947 registros e cheguei a 147.206 pagamentos diferentes.
+- Nos 200 pedidos que vieram com resposta (o treino), o agente acertou a ação e o protocolo em todos. Nenhum
+  comprovante foi enviado para quem não podia receber, que é o erro mais grave da política.
+- Os 8.000 pedidos rodam em mais ou menos 80 segundos, sem gastar nada com API.
+- Nos 7.800 pedidos sem resposta: 3.900 envios, 1.952 escalados e 1.948 pedidos de informação.
 
-## Como rodar do zero
+Preciso ser honesta sobre uma coisa: ajustei as regras olhando o treino, então esse 100% é otimista. Escrevi mais
+sobre isso em [resultados/avaliacao_treino.md](resultados/avaliacao_treino.md).
+
+## Como rodar
 
 Precisa de Python 3.10 ou mais novo.
 
 ```bash
-git clone <este repositório> && cd case-olx
-python -m venv .venv && source .venv/bin/activate      # no Windows: .venv\Scripts\activate
+git clone <link do repositório> && cd case-olx
+python -m venv .venv
+source .venv/bin/activate          # no Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-**Coloque a base.** A base do case não está no repositório (regra do case). Descompacte o
-`base_candidato.zip` dentro de `dados/`, de modo que exista `dados/base_candidato/centros_de_custo.xlsx`.
-Veja [`dados/LEIA-ME.md`](dados/LEIA-ME.md).
+A base do case não está aqui no repositório, porque o case pede para não publicar. Descompacte o
+`base_candidato.zip` dentro da pasta `dados/`. Tem que ficar assim: `dados/base_candidato/centros_de_custo.xlsx`.
+Mais detalhes em [dados/LEIA-ME.md](dados/LEIA-ME.md).
 
 ```bash
-python executar.py          # trata os dados, roda o agente e gera resultados/predicoes.csv
-python -m pytest testes     # 33 testes; o de integração roda só se a base estiver em dados/
+python executar.py          # limpa os dados, roda o agente e gera resultados/predicoes.csv
+python -m pytest testes     # roda os testes
 ```
 
-**LLM (opcional).** Sem configuração nenhuma, o agente roda só com regras, e assim foram geradas as
-predições. Para ligar o Gemini como rede de segurança da extração, crie uma chave grátis no
-[Google AI Studio](https://aistudio.google.com/apikey) e rode:
+Se preferir o Google Colab, os notebooks da pasta [notebooks/](notebooks/) fazem tudo passo a passo.
+
+### Gemini (opcional)
+
+Sem configurar nada, o agente funciona só com regras, e foi assim que gerei as predições. Se quiser ligar o
+Gemini, crie uma chave gratuita no [Google AI Studio](https://aistudio.google.com/apikey) e rode:
 
 ```bash
-export GEMINI_API_KEY="sua-chave"        # nunca coloque a chave no código nem no Git
+export GEMINI_API_KEY="sua-chave"
 python executar.py
-python scripts/comparar_llm.py           # compara Gemini x regras nos 200 pedidos de treino
+python scripts/comparar_llm.py     # compara o Gemini com as regras nos 200 pedidos do treino
 ```
 
-No Google Colab, os notebooks em [`notebooks/`](notebooks/) fazem o mesmo passo a passo, com explicações.
+A chave fica só no ambiente. Ela nunca entra no código nem no Git.
 
-## O que tem em cada pasta
+## Organização das pastas
 
 ```
-dados/                  onde a base deve ser colocada (não versionada)
-src/tratamento/         leitura e limpeza dos comprovantes
-    normalizacao.py       protocolo, data, valor, CNPJ e máscara de conta
-    leitores.py           XML (2 layouts + arquivos quebrados), TXT (3 layouts), Excel
-    consolidacao.py       descarte, deduplicação (2ª via), correção de data, centro de custo
-src/agente/             o agente
-    pedidos.py            lê CSV, Slack e .eml num formato único
-    extracao.py           tira fornecedor, data, mês, valor e "folha" do texto
-    decisao.py            acha o pagamento e aplica as 6 regras
-    resposta.py           resposta rascunho (até 5 linhas, conta mascarada)
-    llm.py                extração por Gemini ou Ollama, opcional e validada
-    avaliacao.py          compara com o gabarito
-testes/                 testes automatizados (pytest)
-resultados/             predicoes.csv, predicoes_detalhado.csv e avaliacao_treino.md
-docs/                   arquitetura, qualidade de dados, uso de IA, custo e apresentação
-notebooks/              notebooks do Colab (exploração dos dados e agente passo a passo)
-scripts/                utilitários (comparação Gemini x regras)
-executar.py             roda tudo
+dados/              onde a base deve ser colocada (fora do Git)
+src/tratamento/     leitura e limpeza dos comprovantes
+src/agente/         leitura dos pedidos, extração, decisão e resposta
+testes/             testes automatizados
+resultados/         predicoes.csv e a avaliação no treino
+docs/               arquitetura, qualidade dos dados, uso de IA e custo
+notebooks/          notebooks do Colab
+scripts/            comparação entre Gemini e regras
+executar.py         roda tudo de uma vez
 ```
 
-## Entregáveis do case
+## Onde está cada entrega
 
-| Item pedido | Onde está |
-|---|---|
-| README | este arquivo |
-| Organização de pastas | acima |
-| Decisões de arquitetura e pontos de intervenção humana | [`docs/arquitetura.md`](docs/arquitetura.md) |
-| Testes automatizados | [`testes/`](testes/) |
-| Relatório de qualidade de dados | [`docs/qualidade_dados.md`](docs/qualidade_dados.md) |
-| `predicoes.csv` dos 7.800 pedidos | [`resultados/predicoes.csv`](resultados/predicoes.csv) |
-| Registro do uso de IA | [`docs/uso_ia.md`](docs/uso_ia.md) |
-| Estimativa de custo | [`docs/custo.md`](docs/custo.md) |
+- Decisões de arquitetura e onde entra a pessoa: [docs/arquitetura.md](docs/arquitetura.md)
+- Testes: [testes/](testes/)
+- Relatório de qualidade dos dados: [docs/qualidade_dados.md](docs/qualidade_dados.md)
+- Predições dos 7.800 pedidos: [resultados/predicoes.csv](resultados/predicoes.csv)
+- Uso de IA: [docs/uso_ia.md](docs/uso_ia.md)
+- Custo: [docs/custo.md](docs/custo.md)
 
-O `predicoes.csv` usa as colunas do gabarito de treino: `id_pedido, acao, protocolo, arquivo,
-justificativa, resposta_rascunho`. Em `pedir_informacao`, a coluna `protocolo` lista os candidatos separados
-por `|` quando o pedido trouxe mês ou data, como no gabarito.
+O `predicoes.csv` tem as mesmas colunas do CSV de treino: `id_pedido`, `acao`, `protocolo`, `arquivo`,
+`justificativa` e `resposta_rascunho`. Quando a ação é pedir informação e o pedido trouxe o mês, a coluna
+`protocolo` lista os candidatos separados por `|`, como no treino.
 
-## O que ficou fora do escopo
+## O que ficou de fora
 
-- Envio real das respostas (Slack, e-mail). O agente gera rascunhos; enviar fica para a integração em produção.
-- Anexar o PDF do comprovante. A base só tem os registros, não os documentos.
-- Conversa de várias mensagens: quando o agente pergunta data ou valor, a resposta do solicitante entraria
-  como um novo pedido.
-- Correção automática dos valores que parecem estar em centavos: eles são só sinalizados (ver relatório de dados).
+- Enviar as respostas de verdade pelo Slack ou por e-mail. O agente só deixa o rascunho pronto.
+- Anexar o PDF do comprovante. A base tem os registros, mas não os documentos.
+- Continuar a conversa. Quando o agente pergunta a data ou o valor, a resposta da pessoa entraria como um pedido novo.
+- Corrigir sozinho os valores que parecem estar em centavos. Eu só marquei esses casos para alguém revisar.

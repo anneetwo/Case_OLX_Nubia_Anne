@@ -1,8 +1,10 @@
-"""Resposta rascunho ao solicitante (até 5 linhas, português, cordial e objetiva).
+"""Monta a resposta rascunho para quem pediu o comprovante.
 
-Regra 4: nunca mostra a conta de destino completa (no máximo os 4 últimos dígitos) e omite o
-código de barras de boleto. As respostas de `escalar` e `pedir_informacao` não revelam dados de
-pagamento, porque nessa hora ainda não está confirmado que o solicitante pode vê-los.
+Regras que a resposta segue:
+- no máximo 5 linhas, em português, num tom de colega de trabalho;
+- quando envia, cita fornecedor, data e valor;
+- nunca mostra a conta inteira (só os 4 últimos dígitos) nem o código de barras do boleto (regra 4);
+- quando pergunta ou escala, não mostra nada do pagamento, porque ainda não sei se a pessoa pode ver.
 """
 import re
 
@@ -10,8 +12,7 @@ import pandas as pd
 
 from .texto import NOME_MES, strip_accents
 
-
-ARTIGO = {"data ou valor": "a data ou o valor", "valor": "o valor", "data": "a data"}
+O_QUE_FALTA = {"data ou valor": "a data ou o valor", "valor": "o valor", "data": "a data"}
 
 
 def formatar_valor(v):
@@ -37,14 +38,13 @@ def forma_pagamento(forma, conta):
 
 
 def destino_mascarado(conta, forma):
-    """'341/0597/14725-1' -> 'conta final 7251'; boleto -> código de barras omitido."""
-    conta = str(conta or "").strip()
+    """'341/0597/14725-1' vira 'PIX, conta final 7251'. Boleto não mostra nada do código de barras."""
     if forma == "Boleto":
-        return "código de barras omitido"
-    digitos = re.sub(r"\D", "", conta)
+        return "boleto"
+    digitos = re.sub(r"\D", "", str(conta or ""))
     if len(digitos) >= 4:
-        return f"conta final {digitos[-4:]}"
-    return "dados bancários não exibidos"
+        return f"{forma}, conta final {digitos[-4:]}"
+    return forma
 
 
 def primeiro_nome(nome):
@@ -52,39 +52,48 @@ def primeiro_nome(nome):
 
 
 def rascunho(d):
-    ola = f"Olá, {primeiro_nome(d.get('solicitante'))}!".replace(", !", "!")
+    nome = primeiro_nome(d.get("solicitante"))
+    oi = f"Oi, {nome}!" if nome else "Oi!"
     acao, motivo = d["acao"], d.get("motivo")
 
     if acao == "enviar":
         pg = d["pagamento"]
         forma = forma_pagamento(pg["forma"], pg["conta"])
-        valor = formatar_valor(pg["valor"]) or "não consta no registro"
+        fornecedor = str(pg["fav_canonico"]).rstrip(".")
+        valor = formatar_valor(pg["valor"])
+        quanto = f"no valor de {valor}" if valor else "(o valor não aparece no nosso registro)"
         linhas = [
-            f"{ola} Segue o comprovante do pagamento a {str(pg['fav_canonico']).rstrip('.')}.",
-            f"Data: {formatar_data(pg['data'])} | Valor: {valor}",
-            f"Forma: {forma} ({destino_mascarado(pg['conta'], forma)}) | Protocolo: {pg['protocolo']}",
-            "Qualquer dúvida, estamos à disposição.",
+            f"{oi} Segue o comprovante do pagamento para a {fornecedor}.",
+            f"Foi feito em {formatar_data(pg['data'])}, {quanto} ({destino_mascarado(pg['conta'], forma)}).",
+            f"Protocolo {pg['protocolo']}.",
+            "Qualquer coisa, é só me chamar.",
         ]
     elif acao == "pedir_informacao":
         info = d.get("info") or {}
-        quem = "a folha de pagamento" if info.get("folha") else (d.get("fornecedor_txt") or "o fornecedor citado")
-        periodo = ""
-        if info.get("mes"):
-            periodo = f" em {NOME_MES[info['mes']]}"
-        elif info.get("data"):
-            periodo = f" em {formatar_data(info['data'])}"
         if motivo == "sem_identificacao":
-            linhas = [f"{ola} Para localizar o comprovante, preciso de mais detalhes.",
-                      "Pode me informar o fornecedor, a data e o valor do pagamento?"]
+            linhas = [f"{oi} Para eu achar o comprovante, preciso de um pouco mais de informação.",
+                      "Você me passa o nome do fornecedor, a data e o valor do pagamento?"]
         else:
-            linhas = [f"{ola} Encontrei {d['n_candidatos']} pagamentos para {quem}{periodo}.",
-                      f"Para enviar o comprovante certo, pode me informar {ARTIGO[d['falta']]} do pagamento?"]
+            if info.get("folha"):
+                quem = "a folha"
+            elif d.get("fornecedor_txt"):
+                quem = f"a {d['fornecedor_txt']}"
+            else:
+                quem = "esse fornecedor"
+            quando = ""
+            if info.get("mes"):
+                quando = f" em {NOME_MES[info['mes']]}"
+            elif info.get("data"):
+                quando = f" em {formatar_data(info['data'])}"
+            linhas = [f"{oi} Achei {d['n_candidatos']} pagamentos para {quem}{quando}.",
+                      f"Você consegue me passar {O_QUE_FALTA[d['falta']]} do que você precisa? "
+                      "Assim eu te mando o comprovante certo."]
     else:
         if motivo == "sem_comprovante":
-            linhas = [f"{ola} Não localizei nos nossos arquivos um comprovante que corresponda ao seu pedido.",
-                      "Encaminhei para o time financeiro, que vai retornar com você em breve."]
+            linhas = [f"{oi} Procurei aqui e não encontrei nenhum comprovante que bata com o seu pedido.",
+                      "Passei para o pessoal do financeiro dar uma olhada, e eles te respondem em breve."]
         else:
-            linhas = [f"{ola} Seu pedido precisa de uma análise do time financeiro antes do envio.",
-                      "Já encaminhei e eles vão retornar com você em breve."]
+            linhas = [f"{oi} Esse comprovante precisa passar pelo financeiro antes de ser enviado.",
+                      "Já encaminhei para eles, e logo alguém te retorna."]
     assert len(linhas) <= 5
     return "\n".join(linhas)
