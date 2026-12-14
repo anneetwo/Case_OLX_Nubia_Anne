@@ -1,0 +1,15 @@
+# base do case: não pode ir para o repositório público
+dados/base_candidato
+dados/*.zip
+*.zip
+# saídas intermediárias (derivadas da base)
+resultados/intermediarios/
+resultados/comparacao_llm.csv
+saidas/
+# segredos e ambiente
+.env
+*.key
+.venv/
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
