@@ -3,5 +3,5 @@
 - `Case_OLX_03_dados.ipynb`: a etapa de dados, feita à mão e revisada (leitura, limpeza, deduplicação, centro de custo).
 - `Case_OLX_04_agente.ipynb`: o agente passo a passo, usando o código de `src/`.
 
-No Colab, o 04 pede dois uploads: o zip deste repositório (`case_olx.zip`) e o `base_candidato.zip`.
+No Colab, os dois procuram os arquivos na pasta "Case OLX" do Google Drive: o 03 precisa do `base_candidato.zip` e o 04 do `base_candidato.zip` e do `case_olx.zip`. Se não acharem, pedem para subir do computador.
 O código de produção está em `src/`; os notebooks servem para explicar e explorar.
