@@ -13,16 +13,15 @@ import pandas as pd
 from rapidfuzz import fuzz, process
 
 from .extracao import extrair
+from .parametros import (AREAS_FOLHA, CC_FOLHA, CORTE_FUZZY, CORTE_PALAVRA, TOLERANCIA_MIL,
+                         TOLERANCIA_VALOR)
 from .resposta import rascunho
 from .seguranca import trava_final
 from .texto import norm_text, sem_sufixo
 
-AREAS_FOLHA = ("RH", "Finanças")
-CC_FOLHA = "CC-RH-02"
-CORTE_FUZZY = 88        # nota mínima (0-100) para aceitar um nome com erro de digitação
 
 
-def palavra_a_palavra(a, b, corte=75):
+def palavra_a_palavra(a, b, corte=CORTE_PALAVRA):
     """Erro de digitação muda uma letra, não troca a palavra: 'Vaguarda' ~ 'Vanguarda' passa,
     'Oásis Comércio' x 'Cais Comércio' não passa (OASIS x CAIS = 67)."""
     ta, tb = a.split(), b.split()
@@ -95,10 +94,10 @@ class Agente:
             c = c[c["data_dt"].dt.month == info["mes"]]
             filtros.append("mes")
         if info["valor"] is not None:
-            c = c[(c["valor"] - info["valor"]).abs() < 0.01]
+            c = c[(c["valor"] - info["valor"]).abs() < TOLERANCIA_VALOR]
             filtros.append("valor")
         elif info["valor_aprox"] is not None:                     # "uns R$ 8,2 mil"
-            c = c[(c["valor"] / 1000 - info["valor_aprox"]).abs() <= 0.0501]
+            c = c[(c["valor"] / 1000 - info["valor_aprox"]).abs() <= TOLERANCIA_MIL]
             filtros.append("valor_aprox")
         return c, filtros
 

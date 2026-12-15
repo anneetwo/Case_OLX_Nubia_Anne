@@ -1,6 +1,6 @@
 """Da leitura bruta até a base única de pagamentos.
 
-Etapas (mesma ordem do notebook 03):
+Etapas (mesma ordem do notebook 01):
 1. descarta só o que não tem protocolo;
 2. deduplica por protocolo (2ª via vence) completando campos vazios com as outras cópias;
 3. corrige data pelo protocolo vizinho e marca valores negativos, ausentes ou suspeitos;

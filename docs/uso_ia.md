@@ -7,8 +7,11 @@
 - **Gemini (Google)**, pela API: é a parte opcional do agente (`src/agente/llm.py`) e o script que compara o Gemini
   com as regras (`scripts/comparar_llm.py`). Usa a camada gratuita.
 - **Google Colab**, para rodar os notebooks.
+- **Canva**, para os slides da banca. O Claude montou a primeira versão e eu revisei.
 
-> Anne: acrescentar aqui o que mais você usou por conta própria, por exemplo o app do Gemini Pro para tirar dúvidas.
+Usei o Claude para fazer as mudanças no código e para rodar os testes. Muitas vezes eu pedia por voz, e ele
+executava, rodava os 44 testes e o processo inteiro e me mostrava os números. Eu não aceitei nenhuma mudança sem
+ver que os testes passavam e que o resultado no treino continuava em 100%, com 0 envios indevidos.
 
 ## Quanto gastei com IA no exercício
 
@@ -30,12 +33,20 @@ fica em até uns R$ 43 por mês no pior caso (Gemini em todos os 8.000 pedidos).
 | Rodar tudo (ler 175 arquivos, limpar 150 mil registros e responder 8.000 pedidos) | uns 80 segundos |
 | Rodar os 44 testes | uns 65 segundos |
 
-> Anne: completar com o tempo que você levou em cada etapa, por exemplo o notebook de dados, a revisão com o
-> Claude e a conferência dos resultados.
+O trabalho com IA aconteceu em dois dias, 14 e 15 de dezembro de 2026. A etapa de dados eu já tinha feito antes,
+sozinha.
+
+| Etapa | Quando |
+|---|---|
+| Revisão do notebook de dados com o Claude | 14/12, à tarde |
+| Agente, testes, predições e documentação | 14/12, à tarde |
+| Simulação de custo e tempo, segurança e registro de uso de IA | 14/12, à noite |
+| Slides, animação de antes e depois e piloto ao vivo | 14/12, à noite |
+| Parâmetros num arquivo só, notebooks renumerados e publicação no GitHub | 15/12, de manhã |
 
 ## Como foi o trabalho
 
-1. Fiz sozinha a primeira etapa, a leitura e a limpeza dos dados, no notebook 03.
+1. Fiz sozinha a primeira etapa, a leitura e a limpeza dos dados, no notebook 01.
 2. Pedi ao Claude para revisar essa etapa e comparar com o gabarito de treino.
 3. Depois pedi para ele montar o agente e me explicar cada passo, e fui revisando as decisões.
 4. Antes de aceitar qualquer coisa, rodei os testes e o processo inteiro para conferir os números.
@@ -71,6 +82,14 @@ fica em até uns R$ 43 por mês no pior caso (Gemini em todos os 8.000 pedidos).
 - Um teste esperava que o número 46054 do Excel fosse 30/01/2026. O certo é 01/02/2026, e corrigi o teste.
 - Numa versão, quando o Gemini lia o pedido e o agente decidia enviar, a marcação de "revisar antes" sumia. O teste
   `test_llm_so_entra_quando_as_regras_nao_acham_nada` pegou, e o código foi corrigido.
+
+## O que eu recomendo para quem for usar IA num trabalho assim
+
+- Deixar a IA ajudar a escrever o código, mas nunca decidir sozinha quem pode receber um comprovante.
+- Pedir testes junto com cada mudança e rodar tudo de novo antes de aceitar.
+- Conferir os números na mão, numa amostra, e desconfiar de resultado perfeito.
+- Nunca colar chave de API no código. Usar variável de ambiente ou os Secrets do Colab.
+- Mandar para fora (para a API) só o mínimo, sem nome, e-mail ou número de conta.
 
 ## O que conferi na mão
 

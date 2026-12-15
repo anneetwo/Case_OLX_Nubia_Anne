@@ -10,6 +10,7 @@ import re
 
 import pandas as pd
 
+from .parametros import DIGITOS_CONTA, MAX_LINHAS_RESPOSTA
 from .seguranca import limpar_texto_pedido
 from .texto import NOME_MES, strip_accents
 
@@ -43,8 +44,8 @@ def destino_mascarado(conta, forma):
     if forma == "Boleto":
         return "boleto"
     digitos = re.sub(r"\D", "", str(conta or ""))
-    if len(digitos) >= 4:
-        return f"{forma}, conta final {digitos[-4:]}"
+    if len(digitos) >= DIGITOS_CONTA:
+        return f"{forma}, conta final {digitos[-DIGITOS_CONTA:]}"
     return forma
 
 
@@ -96,5 +97,5 @@ def rascunho(d):
         else:
             linhas = [f"{oi} Esse comprovante precisa passar pelo financeiro antes de ser enviado.",
                       "Já encaminhei para eles, e logo alguém te retorna."]
-    assert len(linhas) <= 5
+    assert len(linhas) <= MAX_LINHAS_RESPOSTA
     return "\n".join(linhas)

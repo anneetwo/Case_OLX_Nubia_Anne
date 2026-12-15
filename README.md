@@ -24,7 +24,7 @@ sobre isso em [resultados/avaliacao_treino.md](resultados/avaliacao_treino.md).
 Precisa de Python 3.10 ou mais novo.
 
 ```bash
-git clone <link do repositório> && cd case-olx
+git clone https://github.com/anneetwo/case-olx.git && cd case-olx
 python -m venv .venv
 source .venv/bin/activate          # no Windows: .venv\Scripts\activate
 pip install -r requirements.txt
@@ -59,10 +59,10 @@ A chave fica só no ambiente. Ela nunca entra no código nem no Git.
 ```
 dados/              onde a base deve ser colocada (fora do Git)
 src/tratamento/     leitura e limpeza dos comprovantes
-src/agente/         leitura dos pedidos, extração, decisão e resposta
+src/agente/         leitura dos pedidos, extração, decisão e resposta (parâmetros em parametros.py)
 testes/             testes automatizados
 resultados/         predicoes.csv e a avaliação no treino
-docs/               arquitetura, qualidade dos dados, segurança, uso de IA e custo
+docs/               arquitetura, parâmetros, qualidade dos dados, segurança, uso de IA e custo
 notebooks/          notebooks do Colab
 scripts/            comparação entre Gemini e regras, simulação de custo
 executar.py         roda tudo de uma vez
@@ -75,6 +75,7 @@ executar.py         roda tudo de uma vez
 - Relatório de qualidade dos dados: [docs/qualidade_dados.md](docs/qualidade_dados.md)
 - Predições dos 7.800 pedidos: [resultados/predicoes.csv](resultados/predicoes.csv)
 - Uso de IA: [docs/uso_ia.md](docs/uso_ia.md)
+- Parâmetros do agente (o que o case pede e o que está previsto): [docs/parametros.md](docs/parametros.md)
 - Segurança (envio indevido, vazamento, prompt injection e chave da API): [docs/seguranca.md](docs/seguranca.md)
 - Custo e tempo de espera, antes e depois do agente: [docs/custo.md](docs/custo.md)
 

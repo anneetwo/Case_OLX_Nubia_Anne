@@ -15,10 +15,7 @@ import re
 
 import pandas as pd
 
-AREAS_FOLHA = ("RH", "Finanças")
-CC_FOLHA = "CC-RH-02"
-MAX_TEXTO_LLM = 1000
-MAX_NOME = 80
+from .parametros import AREAS_FOLHA, CC_FOLHA, MAX_NOME, MAX_TEXTO_LLM
 
 
 def limpar_texto_pedido(s, maximo=MAX_NOME):
