@@ -1,4 +1,4 @@
-# Arquitetura do Comprova
+# Arquitetura do Selado
 
 ## O caminho de um pedido
 

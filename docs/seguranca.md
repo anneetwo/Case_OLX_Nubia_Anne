@@ -1,4 +1,4 @@
-# Segurança do Comprova
+# Segurança do Selado
 
 Num agente que manda comprovante de pagamento, o pior erro é entregar o comprovante para quem não podia ver.
 Por isso tratei segurança como parte do desenho, e não como um ajuste no fim. Abaixo estão os riscos que considerei
