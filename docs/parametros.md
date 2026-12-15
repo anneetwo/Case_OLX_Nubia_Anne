@@ -1,4 +1,4 @@
-# Parâmetros do Selado: o que o case pede e o que está previsto
+# Parâmetros da Selma: o que o case pede e o que está previsto
 
 Juntei num arquivo só, `src/agente/parametros.py`, todos os valores que controlam o agente. Assim, se a política
 mudar (por exemplo, outra área passar a poder receber a folha), é só trocar um valor nesse arquivo, sem mexer na

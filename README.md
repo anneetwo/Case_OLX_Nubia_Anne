@@ -1,10 +1,10 @@
-# Selado: o agente de comprovantes do case OLX
+# Selma: o agente de comprovantes do case OLX
 
 Esse é o meu case para a OLX. O problema: as áreas da empresa pedem ao financeiro comprovantes de pagamentos que
 já foram feitos, e os pedidos chegam por planilha, Slack e e-mail, escritos do jeito de cada um. Os comprovantes
 estão espalhados em 175 arquivos (XML, TXT e Excel) que vieram de sistemas diferentes e têm vários erros.
 
-O que eu fiz foi juntar e limpar esses arquivos numa base só e montar o **Selado**, um agente que lê cada pedido e decide uma
+O que eu fiz foi juntar e limpar esses arquivos numa base só e montar a **Selma**, uma agente que lê cada pedido e decide uma
 de três coisas: enviar o comprovante, pedir mais informação ou passar o caso para alguém do financeiro (escalar).
 Ele segue as 6 regras da política de atendimento.
 

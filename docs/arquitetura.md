@@ -1,4 +1,4 @@
-# Arquitetura do Selado
+# Arquitetura da Selma
 
 ## O caminho de um pedido
 
