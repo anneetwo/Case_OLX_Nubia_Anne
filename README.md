@@ -24,7 +24,7 @@ sobre isso em [resultados/avaliacao_treino.md](resultados/avaliacao_treino.md).
 Precisa de Python 3.10 ou mais novo.
 
 ```bash
-git clone https://github.com/anneetwo/case-olx.git && cd case-olx
+git clone https://github.com/anneetwo/Case_OLX_N-bia_Anne.git && cd Case_OLX_N-bia_Anne
 python -m venv .venv
 source .venv/bin/activate          # no Windows: .venv\Scripts\activate
 pip install -r requirements.txt
