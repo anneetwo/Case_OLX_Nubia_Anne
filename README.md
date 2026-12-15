@@ -64,7 +64,7 @@ testes/             testes automatizados
 resultados/         predicoes.csv e a avaliação no treino
 docs/               arquitetura, qualidade dos dados, uso de IA e custo
 notebooks/          notebooks do Colab
-scripts/            comparação entre Gemini e regras
+scripts/            comparação entre Gemini e regras, simulação de custo
 executar.py         roda tudo de uma vez
 ```
 
@@ -75,7 +75,7 @@ executar.py         roda tudo de uma vez
 - Relatório de qualidade dos dados: [docs/qualidade_dados.md](docs/qualidade_dados.md)
 - Predições dos 7.800 pedidos: [resultados/predicoes.csv](resultados/predicoes.csv)
 - Uso de IA: [docs/uso_ia.md](docs/uso_ia.md)
-- Custo: [docs/custo.md](docs/custo.md)
+- Custo e comparação entre fazer na mão e com o agente: [docs/custo.md](docs/custo.md)
 
 O `predicoes.csv` tem as mesmas colunas do CSV de treino: `id_pedido`, `acao`, `protocolo`, `arquivo`,
 `justificativa` e `resposta_rascunho`. Quando a ação é pedir informação e o pedido trouxe o mês, a coluna
