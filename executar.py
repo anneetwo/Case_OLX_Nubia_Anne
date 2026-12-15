@@ -4,6 +4,7 @@
     python executar.py --base /outro/lugar  # se a base estiver em outra pasta
     GEMINI_API_KEY=... python executar.py   # liga a extração por LLM (Gemini) como rede de segurança
     OLX_LLM=ollama python executar.py       # alternativa: LLM local, custo zero
+    OLX_LLM_MODO=sempre ...                 # o LLM lê todos os pedidos (só para medir; são 8.000 chamadas)
 
 Saídas em resultados/:
     predicoes.csv              7.800 pedidos sem gabarito (entrega do case)
@@ -48,10 +49,11 @@ def main():
 
     print("3/4 Rodando o agente...")
     llm = criar_llm()
-    agente = Agente(pag, os.path.join(args.base, "centros_de_custo.xlsx"), llm=llm)
+    modo = os.getenv("OLX_LLM_MODO", "reserva")
+    agente = Agente(pag, os.path.join(args.base, "centros_de_custo.xlsx"), llm=llm, modo_llm=modo)
     dec = pd.DataFrame(agente.processar(pedidos))
     if llm:
-        print(f"    LLM: {type(llm).__name__}, chamadas: {llm.chamadas}")
+        print(f"    LLM: {type(llm).__name__} ({llm.modelo}), modo {modo}, chamadas: {llm.chamadas}")
 
     print("4/4 Avaliando e salvando...")
     gab = pd.read_csv(os.path.join(args.base, "treino", "respostas_treino.csv"))

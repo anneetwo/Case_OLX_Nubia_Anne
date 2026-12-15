@@ -31,7 +31,11 @@ def palavra_a_palavra(a, b, corte=CORTE_PALAVRA):
 
 
 class Agente:
-    def __init__(self, pagamentos, cadastro_path, llm=None):
+    def __init__(self, pagamentos, cadastro_path, llm=None, modo_llm="reserva"):
+        """modo_llm: "reserva" = o LLM só lê o pedido quando as regras não acham nada (padrão);
+        "sempre" = o LLM lê todos os pedidos no lugar das regras (usado para medir o LLM)."""
+        if modo_llm not in ("reserva", "sempre"):
+            raise ValueError("modo_llm deve ser 'reserva' ou 'sempre'")
         xl = pd.ExcelFile(cadastro_path)
         cc = xl.parse("centros_de_custo")
         sol = xl.parse("solicitantes")
@@ -39,6 +43,7 @@ class Agente:
         self.sol_email = {str(r["email"]).lower(): (r["nome"], r["area"]) for _, r in sol.iterrows()}
         self.sol_slack = {str(r["id_slack"]): (r["nome"], r["area"]) for _, r in sol.iterrows()}
         self.llm = llm
+        self.modo_llm = modo_llm
 
         p = pagamentos.copy().reset_index(drop=True)
         p["data_dt"] = pd.to_datetime(p["data"])
@@ -106,9 +111,12 @@ class Agente:
         nome_sol, area = self.solicitante(pedido)
         info = extrair(pedido["texto"], pedido["data_pedido"])
         origem = "regras"
-        if not info["folha"] and not info["fornecedor_txt"] and self.llm is not None:
+        sempre = self.modo_llm == "sempre"
+        if self.llm is not None and (sempre or (not info["folha"] and not info["fornecedor_txt"])):
             extra = self.llm.extrair(pedido["texto"], pedido["data_pedido"])
             if extra:
+                if sempre:               # só o que o LLM leu, para medir o LLM sozinho
+                    info = {k: (False if k == "folha" else None) for k in info}
                 info.update({k: v for k, v in extra.items() if v not in (None, "")})
                 origem = "llm"
 

@@ -98,3 +98,12 @@ def test_llm_so_entra_quando_as_regras_nao_acham_nada(pagamentos, cadastro_xlsx)
     estranho = ag.decidir(pedido("me manda aquele comprovante dos 1.500,00 que pagamos pra vanguarda tecnologia ltda"))
     assert llm.chamadas == 1 and estranho["extracao"] == "llm"
     assert estranho["acao"] == "enviar" and estranho["revisar"]     # decisão continua nas regras; humano revisa
+
+
+def test_modo_sempre_usa_so_a_leitura_do_llm(pagamentos, cadastro_xlsx):
+    llm = LLMFalso()
+    ag = Agente(pagamentos, cadastro_xlsx, llm=llm, modo_llm="sempre")
+    # o texto cita outro valor, mas no modo "sempre" vale só o que o LLM leu (Vanguarda, 1.500,00)
+    d = ag.decidir(pedido("Preciso do comprovante da Vanguarda Tecnologia Ltda (2.500,00)."))
+    assert llm.chamadas == 1 and d["extracao"] == "llm"
+    assert d["acao"] == "enviar" and d["protocolo"] == "PAG-2026-000001" and d["revisar"]

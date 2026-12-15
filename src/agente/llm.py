@@ -44,6 +44,8 @@ class ExtratorGemini:
         self.modelo = modelo or os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
         self.timeout = timeout
         self.chamadas = 0
+        self.tokens_entrada = 0    # somados a partir do que a API informa, para medir o custo real
+        self.tokens_saida = 0
 
     def __repr__(self):
         return f"ExtratorGemini(modelo={self.modelo!r}, chave=***)"   # a chave nunca aparece em log
@@ -58,6 +60,9 @@ class ExtratorGemini:
                                               "x-goog-api-key": self.chave})
         with urllib.request.urlopen(req, timeout=self.timeout) as r:
             resp = json.loads(r.read())
+        uso = resp.get("usageMetadata", {})
+        self.tokens_entrada += int(uso.get("promptTokenCount", 0))
+        self.tokens_saida += int(uso.get("candidatesTokenCount", 0)) + int(uso.get("thoughtsTokenCount", 0))
         return resp["candidates"][0]["content"]["parts"][0]["text"]
 
     def extrair(self, texto, data_pedido):
