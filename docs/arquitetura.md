@@ -69,6 +69,9 @@ nenhuma vez, mas no dia a dia as pessoas escrevem de jeitos novos.
 
 - A área de quem pede sempre vem do cadastro. O que a pessoa escreve na assinatura não vale.
 - Quem não está no cadastro tem o pedido escalado.
+- Todo envio passa por uma trava final, com código separado, que confere de novo as regras 1, 2 e 4. Se algo não
+  bater, vira escalar.
 - Nenhuma chave de API no código.
 - Na camada gratuita do Gemini, o Google pode usar o que é enviado para melhorar os produtos dele. No case os dados
   são fictícios, então tudo bem. Com dados reais, eu usaria a camada paga ou um modelo rodando na própria empresa.
+- Os detalhes, incluindo prompt injection e o que vai para fora da empresa, estão em [seguranca.md](seguranca.md).
