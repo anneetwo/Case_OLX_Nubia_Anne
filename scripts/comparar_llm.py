@@ -24,9 +24,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from src.agente.avaliacao import avaliar             # noqa: E402
 from src.agente.decisao import Agente                 # noqa: E402
 from src.agente.extracao import extrair               # noqa: E402
-from src.agente.llm import ExtratorGemini             # noqa: E402
+from src.agente.llm import ExtratorLLM, modelo_gemini  # noqa: E402
 from src.agente.pedidos import ler_pedidos            # noqa: E402
-from src.agente.texto import norm_text                # noqa: E402
+from src.texto import norm_text                # noqa: E402
 from src.tratamento.consolidacao import consolidar    # noqa: E402
 
 BASE = os.path.join("dados", "base_candidato")
@@ -38,11 +38,12 @@ PRECO = {"gemini-3.5-flash-lite": (0.30, 2.50), "gemini-3.8-flash": (1.50, 7.50)
 class Gravado:
     """Devolve a leitura que o Gemini já fez, para não chamar a API duas vezes."""
     def __init__(self, leituras):
-        self.leituras, self.chamadas = leituras, 0
+        self.leituras = leituras
+        self.chamadas = 0
 
-    def extrair(self, texto, data_pedido):
+    def extrair(self, texto, data_pedido, historico=()):
         self.chamadas += 1
-        return self.leituras.get(texto)
+        return self.leituras.get(texto), []
 
 
 def main():
@@ -52,30 +53,30 @@ def main():
     chave = os.getenv("GEMINI_API_KEY")
     if not chave:
         sys.exit("Defina GEMINI_API_KEY (crie a chave no Google AI Studio).")
-    llm = ExtratorGemini(chave)
+    llm = ExtratorLLM(modelo_gemini(chave))
     gab = pd.read_csv(os.path.join(BASE, "treino", "respostas_treino.csv"))
     ped = ler_pedidos(BASE)
     ped = ped[ped["id_pedido"].isin(gab["id_pedido"])]
 
     linhas, leituras = [], {}
-    for _, p in ped.iterrows():
-        regras = extrair(p["texto"], p["data_pedido"])
-        t0 = time.time()
-        g = llm.extrair(p["texto"], p["data_pedido"])
-        if g is None:                       # limite de requisições: espera e tenta mais uma vez
+    for _, pedido in ped.iterrows():
+        pelas_regras = extrair(pedido["texto"], pedido["data_pedido"])
+        inicio = time.time()
+        pelo_gemini, _ = llm.extrair(pedido["texto"], pedido["data_pedido"])
+        if pelo_gemini is None:             # limite de requisições: espera e tenta mais uma vez
             time.sleep(30)
-            g = llm.extrair(p["texto"], p["data_pedido"])
-        lat = time.time() - t0
-        g = g or {}
-        leituras[p["texto"]] = g
-        linha = {"id_pedido": p["id_pedido"], "latencia_s": round(lat, 2), "falhou": not g}
-        for c in CAMPOS:
-            a, b = regras.get(c), g.get(c)
-            if c == "fornecedor_txt":
-                a, b = norm_text(a or ""), norm_text(b or "")
-            if c == "folha":
-                a, b = bool(a), bool(b)
-            linha[f"igual_{c}"] = a == b
+            pelo_gemini, _ = llm.extrair(pedido["texto"], pedido["data_pedido"])
+        latencia = time.time() - inicio
+        pelo_gemini = pelo_gemini or {}
+        leituras[pedido["texto"]] = pelo_gemini
+        linha = {"id_pedido": pedido["id_pedido"], "latencia_s": round(latencia, 2), "falhou": not pelo_gemini}
+        for campo in CAMPOS:
+            regra, gemini = pelas_regras.get(campo), pelo_gemini.get(campo)
+            if campo == "fornecedor_txt":
+                regra, gemini = norm_text(regra or ""), norm_text(gemini or "")
+            if campo == "folha":
+                regra, gemini = bool(regra), bool(gemini)
+            linha[f"igual_{campo}"] = regra == gemini
         linhas.append(linha)
         time.sleep(args.intervalo)
 

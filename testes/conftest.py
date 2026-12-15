@@ -30,7 +30,7 @@ def cadastro_xlsx(tmp_path):
 
 
 def pagamento(protocolo, data, valor, fav, cc, conta="341/0597/14725-1", forma="PIX", via=1, **extra):
-    from src.agente.texto import norm_text
+    from src.texto import norm_text
     base = {"protocolo": protocolo, "data": data, "valor": valor, "favorecido": fav, "cnpj": "",
             "cc": cc, "forma": forma, "conta": conta, "via": via, "arquivo": f"{protocolo}.xml",
             "cc_norm": cc, "cc_resolvido": cc, "cnpj_canonico": "", "fav_canonico": fav,
@@ -56,3 +56,23 @@ def pedido(texto, quem="ana@x.example", canal="csv", data="2026-11-10 10:00"):
     return {"id_pedido": "PED-TESTE", "canal": canal, "data_pedido": pd.Timestamp(data),
             "email": quem if canal != "slack" else None, "slack": quem if canal == "slack" else None,
             "nome_informado": "", "texto": texto}
+
+
+def llm_que_responde(*respostas):
+    """Um ExtratorLLM de verdade (Pydantic AI), mas com um modelo falso que devolve `respostas` em ordem.
+    Guarda em `.vistas` as mensagens que o modelo recebeu em cada chamada, para testar a memória."""
+    from pydantic_ai.messages import ModelResponse, ToolCallPart
+    from pydantic_ai.models.function import FunctionModel
+
+    from src.agente.llm import ExtratorLLM
+
+    vistas = []
+
+    def responder(mensagens, info):
+        vistas.append(list(mensagens))
+        campos = respostas[min(len(vistas), len(respostas)) - 1]
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, campos)])
+
+    llm = ExtratorLLM(FunctionModel(responder), nome="falso")
+    llm.vistas = vistas
+    return llm

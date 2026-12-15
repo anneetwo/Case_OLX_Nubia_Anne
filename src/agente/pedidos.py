@@ -9,34 +9,47 @@ from email.utils import parsedate_to_datetime, parseaddr
 
 import pandas as pd
 
-from .texto import strip_accents
+from ..texto import strip_accents
+
+
+def ler_csv(base_dir):
+    planilha = pd.read_csv(os.path.join(base_dir, "pedidos", "pedidos.csv"))
+    return [{"id_pedido": linha["id_pedido"], "canal": "csv",
+             "data_pedido": pd.to_datetime(linha["data_hora"]), "email": str(linha["email"]).lower(),
+             "slack": None, "nome_informado": linha["solicitante"], "texto": linha["texto"]}
+            for _, linha in planilha.iterrows()]
+
+
+def ler_slack(base_dir):
+    with open(os.path.join(base_dir, "pedidos", "slack_export.json"), encoding="utf-8") as arquivo:
+        exportacao = json.load(arquivo)
+    # o horário do Slack vem em UTC; o resto da base está no horário de Brasília
+    return [{"id_pedido": mensagem["pedido_id"], "canal": "slack",
+             "data_pedido": pd.to_datetime(float(mensagem["ts"]), unit="s") - pd.Timedelta(hours=3),
+             "email": None, "slack": mensagem.get("user"), "nome_informado": mensagem.get("user_name"),
+             "texto": mensagem["text"]}
+            for mensagem in exportacao["messages"]]
+
+
+def ler_email(caminho):
+    with open(caminho, "rb") as arquivo:
+        mensagem = email.message_from_binary_file(arquivo, policy=email_policy.default)
+    corpo = mensagem.get_body(preferencelist=("plain",)).get_content()
+    linhas = [linha.strip() for linha in corpo.splitlines() if linha.strip()]
+    # o pedido é a linha depois da saudação; assinatura (nome/área) fica de fora
+    miolo = [linha for linha in linhas
+             if not re.match(r"^(ol[aá]|obrigad|att|abs)", strip_accents(linha).lower())]
+    nome, endereco = parseaddr(mensagem["From"])
+    return {"id_pedido": os.path.basename(caminho)[:-4], "canal": "email",
+            "data_pedido": parsedate_to_datetime(mensagem["Date"]).replace(tzinfo=None),
+            "email": endereco.lower(), "slack": None, "nome_informado": nome,
+            "texto": miolo[0] if miolo else corpo}
+
+
+def ler_emails(base_dir):
+    return [ler_email(caminho) for caminho in sorted(glob.glob(os.path.join(base_dir, "pedidos", "emails", "*.eml")))]
+
 
 def ler_pedidos(base_dir):
-    rows = []
-    csv = pd.read_csv(os.path.join(base_dir, "pedidos", "pedidos.csv"))
-    for _, r in csv.iterrows():
-        rows.append({"id_pedido": r["id_pedido"], "canal": "csv",
-                     "data_pedido": pd.to_datetime(r["data_hora"]), "email": str(r["email"]).lower(),
-                     "slack": None, "nome_informado": r["solicitante"], "texto": r["texto"]})
-    with open(os.path.join(base_dir, "pedidos", "slack_export.json"), encoding="utf-8") as f:
-        sl = json.load(f)
-    for m in sl["messages"]:
-        rows.append({"id_pedido": m["pedido_id"], "canal": "slack",
-                     "data_pedido": pd.to_datetime(float(m["ts"]), unit="s") - pd.Timedelta(hours=3),
-                     "email": None, "slack": m.get("user"), "nome_informado": m.get("user_name"),
-                     "texto": m["text"]})
-    for p in sorted(glob.glob(os.path.join(base_dir, "pedidos", "emails", "*.eml"))):
-        with open(p, "rb") as f:
-            msg = email.message_from_binary_file(f, policy=email_policy.default)
-        corpo = msg.get_body(preferencelist=("plain",)).get_content()
-        linhas = [l.strip() for l in corpo.splitlines() if l.strip()]
-        # o pedido é a linha depois da saudação; assinatura (nome/área) fica de fora
-        miolo = [l for l in linhas if not re.match(r"^(ol[aá]|obrigad|att|abs)", strip_accents(l).lower())]
-        nome, addr = parseaddr(msg["From"])
-        rows.append({"id_pedido": os.path.basename(p)[:-4], "canal": "email",
-                     "data_pedido": parsedate_to_datetime(msg["Date"]).replace(tzinfo=None),
-                     "email": addr.lower(), "slack": None, "nome_informado": nome,
-                     "texto": miolo[0] if miolo else corpo})
-    return pd.DataFrame(rows)
-
-
+    """Os três canais num DataFrame só, sempre com as mesmas colunas."""
+    return pd.DataFrame(ler_csv(base_dir) + ler_slack(base_dir) + ler_emails(base_dir))

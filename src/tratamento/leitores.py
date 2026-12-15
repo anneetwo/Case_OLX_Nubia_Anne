@@ -168,53 +168,53 @@ RE_CC = re.compile(r"CC-[A-Z]{2,3}-\d{2}")
 RE_LARGURA_FIXA = re.compile(r"^(\d{8})(-?\d{12,13})(\d{14})(.*)$")
 
 
-def _ler_linha_regex(l, fname):
+def _ler_linha_regex(linha, fname):
     # plano B para linha fora do layout: acha cada campo pelo formato, não pela posição
-    m = RE_LARGURA_FIXA.match(l)
-    if m:
-        resto = m.group(4)
+    largura_fixa = RE_LARGURA_FIXA.match(linha)
+    if largura_fixa:
+        resto = largura_fixa.group(4)
         prot = RE_PROT.search(resto)
         if not prot:
             return None
         cc = RE_CC.search(resto)
         try:
-            valor = int(m.group(2)) / 100.0
+            valor = int(largura_fixa.group(2)) / 100.0
         except ValueError:
             valor = None
-        d = m.group(1)
+        data = largura_fixa.group(1)
         fav = re.split(r"\s{2,}|CC-", resto)[0].strip()
-        return novo_registro(prot.group(0), f"{d[0:4]}-{d[4:6]}-{d[6:8]}", valor, fav, m.group(3),
+        return novo_registro(prot.group(0), f"{data[0:4]}-{data[4:6]}-{data[6:8]}", valor, fav, largura_fixa.group(3),
                              cc.group(0) if cc else "", "", "", 1, fname)
 
-    resto = l
+    resto = linha
     achados = {}
     for nome, rx in [("protocolo", RE_PROT), ("cnpj", RE_CNPJ), ("conta", RE_CONTA),
                      ("data", RE_DATA), ("cc", RE_CC)]:
-        mm = rx.search(resto)
-        achados[nome] = mm.group(0) if mm else ""
-        if mm:
-            resto = resto[:mm.start()] + ";" + resto[mm.end():]
+        achado = rx.search(resto)
+        achados[nome] = achado.group(0) if achado else ""
+        if achado:
+            resto = resto[:achado.start()] + ";" + resto[achado.end():]
     if not achados["protocolo"]:
         return None
-    vv = RE_VALOR.search(resto)
-    if vv:
-        resto = resto[:vv.start()] + ";" + resto[vv.end():]
-    pedacos = [p.strip() for p in re.split(r"[;|]", resto.replace("R$", "")) if p.strip()]
-    texto = [p for p in pedacos if re.search(r"[A-Za-zÀ-ú]{3}", p)]
+    valor_achado = RE_VALOR.search(resto)
+    if valor_achado:
+        resto = resto[:valor_achado.start()] + ";" + resto[valor_achado.end():]
+    pedacos = [pedaco.strip() for pedaco in re.split(r"[;|]", resto.replace("R$", "")) if pedaco.strip()]
+    texto = [pedaco for pedaco in pedacos if re.search(r"[A-Za-zÀ-ú]{3}", pedaco)]
     fav = max(texto, key=len) if texto else ""
-    formas = [p for p in texto if p != fav]
-    via = 2 if re.search(r"[;|]2\s*$", l) else 1
-    return novo_registro(achados["protocolo"], achados["data"], vv.group(0) if vv else None, fav,
+    formas = [pedaco for pedaco in texto if pedaco != fav]
+    via = 2 if re.search(r"[;|]2\s*$", linha) else 1
+    return novo_registro(achados["protocolo"], achados["data"], valor_achado.group(0) if valor_achado else None, fav,
                          achados["cnpj"], achados["cc"], formas[0] if formas else "", achados["conta"],
                          via, fname)
 
 
-def linha_txt_regex(l, fname):
+def linha_txt_regex(linha, fname):
     """Lê a linha por regex e conta as que foram recuperadas."""
-    r = _ler_linha_regex(l, fname)
-    if r is not None:
+    registro = _ler_linha_regex(linha, fname)
+    if registro is not None:
         qa["txt_linhas_recuperadas_regex"] += 1
-    return r
+    return registro
 
 
 def ler_txt(path):
@@ -223,7 +223,7 @@ def ler_txt(path):
     if usou_latin1:
         qa["txt_latin1"] += 1
 
-    linhas = [l.rstrip("\r\n") for l in text.splitlines() if l.strip()]
+    linhas = [linha.rstrip("\registro\n") for linha in text.splitlines() if linha.strip()]
     if not linhas:
         return []
     primeira = linhas[0]
@@ -232,55 +232,55 @@ def ler_txt(path):
     if ";" in primeira:
         qa["txt_ponto_virgula"] += 1
         inicio = 1 if "protocolo" in primeira.lower() else 0
-        for l in linhas[inicio:]:
-            p = l.split(";")
-            if eh_linha_total(p[0]):
+        for linha in linhas[inicio:]:
+            campos = linha.split(";")
+            if eh_linha_total(campos[0]):
                 qa["linhas_total_ignoradas"] += 1
-            elif p[0].strip().lower() == "protocolo":
+            elif campos[0].strip().lower() == "protocolo":
                 continue                                   # cabeçalho repetido no meio do arquivo
-            elif len(p) == 9:
+            elif len(campos) == 9:
                 # protocolo;data;valor;favorecido;cnpj;centro_custo;forma;conta_destino;via
-                regs.append(novo_registro(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7].strip(),
-                                          parse_via(p[8]), fname))
+                regs.append(novo_registro(*campos[:7], campos[7].strip(), parse_via(campos[8]), fname))
             else:
-                regs.append(linha_txt_regex(l, fname))
+                regs.append(linha_txt_regex(linha, fname))
     elif "|" in primeira:
         qa["txt_pipe"] += 1
         inicio = 1 if "favorecido" in primeira.lower() else 0
-        for l in linhas[inicio:]:
-            p = l.split("|")
-            if eh_linha_total(p[0]):
+        for linha in linhas[inicio:]:
+            campos = linha.split("|")
+            if eh_linha_total(campos[0]):
                 qa["linhas_total_ignoradas"] += 1
                 continue
-            if len(p) == 10 and "" in p:
+            if len(campos) == 10 and "" in campos:
                 # um "|" a mais desloca todas as colunas; removo o campo vazio extra
-                p.remove("")
+                campos.remove("")
                 qa["txt_pipe_campo_vazio_extra"] += 1
-            if len(p) == 9:
+            if len(campos) == 9:
                 # data|favorecido|cnpj|valor|forma|centro_custo|protocolo|via|conta_destino
-                regs.append(novo_registro(p[6], p[0], p[3], p[1], p[2], p[5], p[4], p[8].strip(),
-                                          parse_via(p[7]), fname))
+                data, favorecido, cnpj, valor, forma, cc, protocolo, via, conta = campos
+                regs.append(novo_registro(protocolo, data, valor, favorecido, cnpj, cc, forma, conta.strip(),
+                                          parse_via(via), fname))
             else:
-                regs.append(linha_txt_regex(l, fname))
+                regs.append(linha_txt_regex(linha, fname))
     else:
         qa["txt_largura_fixa"] += 1
-        for l in linhas:
-            if len(l) < 103:
-                regs.append(linha_txt_regex(l, fname))   # linha cortada ou desalinhada
+        for linha in linhas:
+            if len(linha) < 103:
+                regs.append(linha_txt_regex(linha, fname))   # linha cortada ou desalinhada
                 continue
             try:
-                valor = int(l[8:21]) / 100.0
+                valor = int(linha[8:21]) / 100.0
             except ValueError:
                 valor = None
-            data = f"{l[0:4]}-{l[4:6]}-{l[6:8]}"
-            regs.append(novo_registro(l[85:99].strip(), data, valor, l[35:75].strip(), l[21:35],
-                                      l[75:85].strip(), l[99:102].strip(), "",
-                                      parse_via(l[102:103].strip()), fname))
+            data = f"{linha[0:4]}-{linha[4:6]}-{linha[6:8]}"
+            regs.append(novo_registro(linha[85:99].strip(), data, valor, linha[35:75].strip(), linha[21:35],
+                                      linha[75:85].strip(), linha[99:102].strip(), "",
+                                      parse_via(linha[102:103].strip()), fname))
 
     # linhas que nem a regex conseguiu ler (sem protocolo) ficam contadas no qa
-    perdidas = sum(r is None for r in regs)
+    perdidas = sum(registro is None for registro in regs)
     qa["txt_linhas_perdidas"] += perdidas
-    return [r for r in regs if r is not None]
+    return [registro for registro in regs if registro is not None]
 
 HEADER_MAP = {
     "protocolo": "protocolo", "id": "protocolo",

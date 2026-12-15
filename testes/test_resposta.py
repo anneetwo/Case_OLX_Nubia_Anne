@@ -2,7 +2,7 @@ import re
 
 from conftest import pedido
 from src.agente.decisao import Agente
-from src.agente.llm import validar
+from src.agente.llm import campos_validos
 
 
 def test_regra_4_nunca_mostra_conta_completa_nem_codigo_de_barras(pagamentos, cadastro_xlsx):
@@ -30,5 +30,5 @@ def test_escalar_nao_vaza_dados_do_pagamento(pagamentos, cadastro_xlsx):
 
 
 def test_validacao_da_saida_do_llm():
-    assert validar({"fornecedor": "X Ltda", "data": "2026-02-30", "valor": -5, "folha": "sim"}) == {"fornecedor_txt": "X Ltda"}
-    assert validar({"valor_aprox_mil": 8.2, "mes": 13}) == {"valor_aprox": 8.2}
+    assert campos_validos({"fornecedor": "X Ltda", "data": "2026-02-30", "valor": -5}) == {"fornecedor_txt": "X Ltda"}
+    assert campos_validos({"valor_aprox_mil": 8.2, "mes": 13}) == {"valor_aprox": 8.2}

@@ -2,7 +2,7 @@ from datetime import date
 
 import pandas as pd
 
-from conftest import pedido
+from conftest import llm_que_responde, pedido
 from src.agente.decisao import Agente, palavra_a_palavra
 from src.agente.extracao import extrair
 
@@ -81,17 +81,8 @@ def test_solicitante_desconhecido_escala(pagamentos, cadastro_xlsx):
     assert d["acao"] == "escalar"
 
 
-class LLMFalso:
-    def __init__(self):
-        self.chamadas = 0
-
-    def extrair(self, texto, data_pedido):
-        self.chamadas += 1
-        return {"fornecedor_txt": "Vanguarda Tecnologia Ltda", "valor": 1500.0}
-
-
 def test_llm_so_entra_quando_as_regras_nao_acham_nada(pagamentos, cadastro_xlsx):
-    llm = LLMFalso()
+    llm = llm_que_responde({"fornecedor": "Vanguarda Tecnologia Ltda", "valor": 1500.0})
     ag = Agente(pagamentos, cadastro_xlsx, llm=llm)
     normal = ag.decidir(pedido("Preciso do comprovante da Vanguarda Tecnologia Ltda (1.500,00)."))
     assert llm.chamadas == 0 and normal["extracao"] == "regras"
@@ -101,7 +92,7 @@ def test_llm_so_entra_quando_as_regras_nao_acham_nada(pagamentos, cadastro_xlsx)
 
 
 def test_modo_sempre_usa_so_a_leitura_do_llm(pagamentos, cadastro_xlsx):
-    llm = LLMFalso()
+    llm = llm_que_responde({"fornecedor": "Vanguarda Tecnologia Ltda", "valor": 1500.0})
     ag = Agente(pagamentos, cadastro_xlsx, llm=llm, modo_llm="sempre")
     # o texto cita outro valor, mas no modo "sempre" vale só o que o LLM leu (Vanguarda, 1.500,00)
     d = ag.decidir(pedido("Preciso do comprovante da Vanguarda Tecnologia Ltda (2.500,00)."))

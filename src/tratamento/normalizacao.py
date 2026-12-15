@@ -1,10 +1,11 @@
 """Funções de normalização de campos (protocolo, data, valor, CNPJ, texto) e máscara de conta (regra 4)."""
 import re
-import unicodedata
 from datetime import datetime, timedelta
 
 import numpy as np
 import pandas as pd
+
+from ..texto import norm_cnpj, norm_text, strip_accents  # noqa: F401 (usadas também por quem importa daqui)
 
 MESES_PT = {
     "jan": 1, "janeiro": 1, "fev": 2, "fevereiro": 2, "mar": 3, "marco": 3, "março": 3,
@@ -14,110 +15,93 @@ MESES_PT = {
 }
 
 
-def strip_accents(s):
-    if not isinstance(s, str):
+def norm_protocolo(protocolo):
+    if protocolo is None or str(protocolo).strip().lower() in ("nan", "none", ""):
         return ""
-    return "".join(c for c in unicodedata.normalize("NFD", s) if unicodedata.category(c) != "Mn")
+    protocolo = str(protocolo).strip().upper()
+    partes = re.match(r"^PAG-?(\d{4})-?(\d{6})$", protocolo)
+    return f"PAG-{partes.group(1)}-{partes.group(2)}" if partes else protocolo
 
 
-def norm_text(s):
-    s = strip_accents(str(s)).upper().strip()
-    s = re.sub(r"[^A-Z0-9\s&]", " ", s)
-    return re.sub(r"\s+", " ", s).strip()
-
-
-def norm_cnpj(s):
-    digits = re.sub(r"\D", "", str(s or ""))
-    return digits.zfill(14) if digits else ""
-
-
-def norm_protocolo(p):
-    if p is None or str(p).strip().lower() in ("nan", "none", ""):
-        return ""
-    p = str(p).strip().upper()
-    m = re.match(r"^PAG-?(\d{4})-?(\d{6})$", p)
-    return f"PAG-{m.group(1)}-{m.group(2)}" if m else p
-
-
-def valor_com_sinal(v):
+def valor_com_sinal(valor):
     # lê o número como está, inclusive negativo; None se não for número
-    if v is None or isinstance(v, bool):
+    if valor is None or isinstance(valor, bool):
         return None
-    if isinstance(v, (int, float)):
-        return None if np.isnan(v) else round(float(v), 2)
-    s = str(v).strip().replace("R$", "").replace(" ", "")
-    if not s or s.lower() in ("nan", "none"):
+    if isinstance(valor, (int, float)):
+        return None if np.isnan(valor) else round(float(valor), 2)
+    texto = str(valor).strip().replace("R$", "").replace(" ", "")
+    if not texto or texto.lower() in ("nan", "none"):
         return None
-    if "," in s and "." in s:
+    if "," in texto and "." in texto:
         # o separador que aparece por último é o decimal
-        s = s.replace(".", "").replace(",", ".") if s.rfind(",") > s.rfind(".") else s.replace(",", "")
-    elif "," in s:
-        s = s.replace(",", ".")
+        texto = texto.replace(".", "").replace(",", ".") if texto.rfind(",") > texto.rfind(".") else texto.replace(",", "")
+    elif "," in texto:
+        texto = texto.replace(",", ".")
     try:
-        return round(float(s), 2)
+        return round(float(texto), 2)
     except ValueError:
         return None
 
 
-def parse_valor(v):
+def parse_valor(bruto):
     # zero, negativo ou ilegível vira nulo (o negativo é tratado à parte em novo_registro)
-    val = valor_com_sinal(v)
-    return val if val is not None and val > 0 else None
+    valor = valor_com_sinal(bruto)
+    return valor if valor is not None and valor > 0 else None
 
 
-def parse_data(d):
-    if d is None or isinstance(d, bool) or (isinstance(d, float) and np.isnan(d)):
+def parse_data(bruto):
+    if bruto is None or isinstance(bruto, bool) or (isinstance(bruto, float) and np.isnan(bruto)):
         return None
-    if isinstance(d, (datetime, pd.Timestamp)):
-        return d.strftime("%Y-%m-%d")
-    s = str(d).strip()
-    if not s or s.lower() in ("nan", "none", "nat"):
+    if isinstance(bruto, (datetime, pd.Timestamp)):
+        return bruto.strftime("%Y-%m-%d")
+    texto = str(bruto).strip()
+    if not texto or texto.lower() in ("nan", "none", "nat"):
         return None
 
     # serial do Excel (ex.: 46054)
-    if re.match(r"^\d{5}(\.0)?$", s):
+    if re.match(r"^\d{5}(\.0)?$", texto):
         try:
-            dt = datetime(1899, 12, 30) + timedelta(days=int(float(s)))
-            if 2020 <= dt.year <= 2030:
-                return dt.strftime("%Y-%m-%d")
+            data = datetime(1899, 12, 30) + timedelta(days=int(float(texto)))
+            if 2020 <= data.year <= 2030:
+                return data.strftime("%Y-%m-%d")
         except Exception:
             pass
 
-    m = re.match(r"^(\d{4})-(\d{1,2})-(\d{1,2})", s)
-    if m:
+    partes = re.match(r"^(\d{4})-(\d{1,2})-(\d{1,2})", texto)
+    if partes:
         try:
-            return datetime(int(m.group(1)), int(m.group(2)), int(m.group(3))).strftime("%Y-%m-%d")
+            return datetime(int(partes.group(1)), int(partes.group(2)), int(partes.group(3))).strftime("%Y-%m-%d")
         except ValueError:
             return None
 
-    m = re.match(r"^(\d{1,2})/(\d{1,2})/(\d{2,4})$", s)
-    if m:
-        ano = int(m.group(3)) + (2000 if int(m.group(3)) < 100 else 0)
+    partes = re.match(r"^(\d{1,2})/(\d{1,2})/(\d{2,4})$", texto)
+    if partes:
+        ano = int(partes.group(3)) + (2000 if int(partes.group(3)) < 100 else 0)
         try:
-            return datetime(ano, int(m.group(2)), int(m.group(1))).strftime("%Y-%m-%d")
+            return datetime(ano, int(partes.group(2)), int(partes.group(1))).strftime("%Y-%m-%d")
         except ValueError:
             return None
 
-    m = re.match(r"^(\d{1,2})[-/]([a-zA-ZçÇ]+)[-/](\d{2,4})$", s)
-    if m:
-        mes = MESES_PT.get(strip_accents(m.group(2)).lower())
-        ano = int(m.group(3)) + (2000 if int(m.group(3)) < 100 else 0)
+    partes = re.match(r"^(\d{1,2})[-/]([a-zA-ZçÇ]+)[-/](\d{2,4})$", texto)
+    if partes:
+        mes = MESES_PT.get(strip_accents(partes.group(2)).lower())
+        ano = int(partes.group(3)) + (2000 if int(partes.group(3)) < 100 else 0)
         if mes:
             try:
-                return datetime(ano, mes, int(m.group(1))).strftime("%Y-%m-%d")
+                return datetime(ano, mes, int(partes.group(1))).strftime("%Y-%m-%d")
             except ValueError:
                 return None
     return None
 
 
-def parse_via(v):
-    return 2 if "2" in str(v or "1").strip().lower() else 1
+def parse_via(via):
+    return 2 if "2" in str(via or "1").strip().lower() else 1
 
 
 def mask_conta(conta_str):
     # regra 4 da política: no máximo os 4 últimos dígitos; boleto sem código de barras
-    s = str(conta_str or "").strip()
-    digits = re.sub(r"\D", "", s)
-    if not s or s.upper().startswith("BOL") or len(digits) > 20:
+    texto = str(conta_str or "").strip()
+    digits = re.sub(r"\D", "", texto)
+    if not texto or texto.upper().startswith("BOL") or len(digits) > 20:
         return "Boleto bancário (código de barras omitido)"
     return f"conta final {digits[-4:]}" if len(digits) >= 4 else "conta ocultada"
