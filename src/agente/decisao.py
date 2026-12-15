@@ -14,6 +14,7 @@ from rapidfuzz import fuzz, process
 
 from .extracao import extrair
 from .resposta import rascunho
+from .seguranca import trava_final
 from .texto import norm_text, sem_sufixo
 
 AREAS_FOLHA = ("RH", "Finanças")
@@ -131,6 +132,11 @@ class Agente:
             out.update(self._decidir_candidatos(info, nomes, area, como))
         out["revisar"] = bool(out["revisar"] or origem == "llm")
         out["resposta_rascunho"] = rascunho(out)
+        bloqueio = trava_final(out, self.cc_area)
+        if bloqueio:                     # nunca deveria acontecer; se acontecer, uma pessoa decide
+            out.update(acao="escalar", motivo="trava_seguranca", revisar=True,
+                       justificativa=f"Envio bloqueado pela trava de segurança: {bloqueio}.")
+            out["resposta_rascunho"] = rascunho(out)
         return out
 
     def _decidir_candidatos(self, info, nomes, area, como):

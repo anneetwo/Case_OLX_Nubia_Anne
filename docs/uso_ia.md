@@ -10,6 +10,29 @@
 
 > Anne: acrescentar aqui o que mais você usou por conta própria, por exemplo o app do Gemini Pro para tirar dúvidas.
 
+## Quanto gastei com IA no exercício
+
+| Ferramenta | Para quê | Gasto |
+|---|---|---|
+| Claude | Revisar o notebook, montar o agente, os testes e a documentação | R$ 0,00 a mais (já estava na minha assinatura) |
+| API do Gemini | Rede de segurança do agente e script de comparação | R$ 0,00 (camada gratuita do Google AI Studio) |
+| Google Colab e GitHub | Rodar os notebooks e guardar o código | R$ 0,00 |
+| **Total** | | **R$ 0,00** |
+
+As predições entregues foram geradas só com regras, sem nenhuma chamada de API. Em produção, o gasto com a API
+fica em até uns R$ 43 por mês no pior caso (Gemini em todos os 8.000 pedidos). As contas estão em
+[custo.md](custo.md).
+
+## Tempo
+
+| Etapa | Tempo |
+|---|---|
+| Rodar tudo (ler 175 arquivos, limpar 150 mil registros e responder 8.000 pedidos) | uns 80 segundos |
+| Rodar os 44 testes | uns 65 segundos |
+
+> Anne: completar com o tempo que você levou em cada etapa, por exemplo o notebook de dados, a revisão com o
+> Claude e a conferência dos resultados.
+
 ## Como foi o trabalho
 
 1. Fiz sozinha a primeira etapa, a leitura e a limpeza dos dados, no notebook 03.
@@ -39,6 +62,8 @@
 | Aceitar qualquer nome de fornecedor parecido | Recusei, depois de testar | "Oásis Comércio", que não existe, virava "Cais Comércio" |
 | Mostrar as datas e os valores das opções quando o agente pergunta | Recusei | Ainda não se sabe se a pessoa pode ver esses pagamentos |
 | Colunas do `predicoes.csv` em letra minúscula | Aceitei | A página escreve com maiúscula, mas pede para seguir o CSV de treino, que é minúsculo |
+| Deixar o Gemini ver o pedido inteiro, com e-mail e números | Recusei | Vai só o texto, sem dados de quem pediu e com conta e CPF trocados por marcadores |
+| Confiar só nas regras para não enviar errado | Pedi uma trava a mais | Uma conferência final separada refaz as regras 1, 2 e 4 antes de cada envio. Detalhes em [seguranca.md](seguranca.md) |
 | Respostas mais formais, tipo "Segue o comprovante. Qualquer dúvida, estamos à disposição." | Pedi para mudar | Achei com cara de robô. Agora elas soam como um colega do financeiro respondendo |
 
 ## Erros da IA que os testes pegaram

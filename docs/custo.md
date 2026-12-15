@@ -1,4 +1,4 @@
-# Custo
+# Custo e tempo
 
 ## Quanto gastei no exercício
 
@@ -23,6 +23,54 @@ passa para US$ 1,50 e US$ 7,50 em 2027. Cada pedido gasta uns 300 tokens de entr
 
 Mesmo no pior caso, fica abaixo de R$ 50 por mês, contando o dólar a R$ 6. O gasto com IA é muito pequeno perto do
 tempo que as pessoas gastam hoje.
+
+## Quanto tempo quem pede espera, antes e depois
+
+Esta é a parte que mais muda para quem está do outro lado. Pensei em alguém de Marketing, de Tech ou de qualquer
+outra área que precisa de um comprovante: hoje a pessoa manda o pedido e espera alguém do financeiro ter tempo
+de procurar. Com o agente, a maior parte das respostas sai na hora.
+
+### Premissas (em horas úteis, 1 dia útil = 8 horas)
+
+| Premissa | Hoje | Com o agente |
+|---|---|---|
+| Até alguém olhar o pedido | 1 dia útil na fila do financeiro | até 1 hora, porque o agente roda de hora em hora |
+| Envio que o agente marca para revisão | não existe | mais 4 horas, alguém confere no mesmo dia |
+| Pedido que precisa de mais informação | fila, a pessoa responde em 2 horas, fila de novo | o agente pergunta na hora, a pessoa responde em 2 horas, o agente responde |
+| Pedido escalado | fila mais 1 dia útil de análise | igual a hoje. Considerei que não melhora, para não exagerar |
+
+Os tempos de fila e de análise são estimativas minhas. A quantidade de cada tipo de pedido vem do resultado do
+agente na base inteira (`resultados/predicoes_detalhado.csv`).
+
+### Por tipo de resposta
+
+| Tipo de resposta | Pedidos | Hoje | Com o agente |
+|---|---|---|---|
+| Envio direto | 3.568 | 1 dia útil | até 1 hora |
+| Envio com revisão | 432 | 1 dia útil | 5 horas |
+| Pede mais informação | 1.998 | 2,2 dias úteis | 4 horas |
+| Escalado | 2.002 | 2 dias úteis | 2 dias úteis |
+
+### Por área de quem pede
+
+| Área | Pedidos | Espera média hoje | Com o agente | Respondidos em menos de 1 dia útil, hoje | Com o agente |
+|---|---|---|---|---|---|
+| Comercial | 1.216 | 1,6 dia útil | 5,8 h | 0% | 75% |
+| Facilities | 927 | 1,6 dia útil | 5,8 h | 0% | 75% |
+| Finanças | 170 | 1,1 dia útil | 3,2 h | 0% | 85% |
+| Jurídico | 1.002 | 1,6 dia útil | 5,7 h | 0% | 75% |
+| Marketing | 1.362 | 1,6 dia útil | 5,9 h | 0% | 74% |
+| Produtos | 970 | 1,6 dia útil | 5,9 h | 0% | 75% |
+| RH | 1.091 | 1,5 dia útil | 5,2 h | 0% | 78% |
+| Tech | 1.262 | 1,6 dia útil | 6 h | 0% | 73% |
+| **Todas** | **8.000** | **1,6 dia útil** | **5,7 h** | **0%** | **75%** |
+
+Em resumo: hoje a pessoa espera, em média, um dia e meio de trabalho. Com o agente, 3 em cada 4 pedidos são
+resolvidos no mesmo dia, e quase metade (os envios diretos) em até 1 hora. A média com o agente ainda fica em
+quase 6 horas só por causa dos escalados, que continuam com uma pessoa de propósito.
+
+O "0%" de hoje vem da premissa de 1 dia útil de fila. Se o financeiro hoje responde mais rápido que isso, dá para
+trocar o valor no topo do `scripts/simular_custo.py` e rodar de novo.
 
 ## Na mão ou com o agente: tempo e dinheiro
 

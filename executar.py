@@ -22,6 +22,7 @@ from src.agente.avaliacao import avaliar, relatorio_md
 from src.agente.decisao import Agente
 from src.agente.llm import criar_llm
 from src.agente.pedidos import ler_pedidos
+from src.agente.seguranca import csv_seguro
 from src.tratamento.consolidacao import consolidar
 
 COLUNAS_ENTREGA = ["id_pedido", "acao", "protocolo", "arquivo", "justificativa", "resposta_rascunho"]
@@ -60,12 +61,13 @@ def main():
 
     detalhe_cols = COLUNAS_ENTREGA + ["canal", "area", "fornecedor_txt", "match_fornecedor",
                                       "extracao", "n_candidatos", "motivo", "revisar"]
-    dec[detalhe_cols].to_csv(os.path.join(args.saida, "predicoes_detalhado.csv"), index=False)
+    csv_seguro(dec[detalhe_cols]).to_csv(os.path.join(args.saida, "predicoes_detalhado.csv"), index=False)
     entrega = dec[~dec["id_pedido"].isin(gab["id_pedido"])][COLUNAS_ENTREGA]
-    entrega.sort_values("id_pedido").to_csv(os.path.join(args.saida, "predicoes.csv"), index=False)
+    csv_seguro(entrega.sort_values("id_pedido")).to_csv(os.path.join(args.saida, "predicoes.csv"), index=False)
 
     print(f"    treino: acerto da ação {av['acerto_acao']:.1%} | ação + protocolo {av['acerto_completo']:.1%} "
           f"| envios indevidos {av['envios_indevidos']}")
+    print(f"    travas de segurança acionadas: {(dec['motivo'] == 'trava_seguranca').sum()}")
     print(f"    predicoes.csv: {len(entrega)} pedidos -> {entrega['acao'].value_counts().to_dict()}")
     print(f"Pronto em {time.time() - t0:.0f}s.")
 

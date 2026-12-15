@@ -1,4 +1,5 @@
-"""Simula o custo de atender os pedidos de comprovante na mão e com o agente.
+"""Simula o custo de atender os pedidos de comprovante na mão e com o agente, e quanto tempo
+quem pede (Marketing, Tech, RH...) espera pelo comprovante antes e depois do agente.
 
 Todas as premissas ficam no topo do arquivo e também podem ser trocadas pela linha de comando.
 Exemplo: python scripts/simular_custo.py --salario 6000 --pedidos 10000
@@ -30,6 +31,14 @@ API_USD = 7.20            # pior caso: Gemini Flash (preço 2027) em todos os 8.
 DOLAR = 6.0
 INFRA = 50.0              # R$/mês, máquina pequena de nuvem
 
+# Espera de quem pede, em horas úteis (1 dia útil = 8 h). Estimativas minhas, ajustáveis.
+FILA_FINANCEIRO = 8.0     # hoje: até alguém do financeiro pegar o pedido (1 dia útil)
+ANALISE_ESCALADO = 8.0    # análise de um caso escalado depois que sai da fila
+RESPOSTA_SOLICITANTE = 2.0  # quanto quem pediu demora para responder uma pergunta
+CICLO_AGENTE = 1.0        # o agente roda de hora em hora
+REVISAO_HUMANA = 4.0      # envio marcado para revisão: alguém confere no mesmo dia
+DETALHADO = "resultados/predicoes_detalhado.csv"
+
 # Construção (custo único)
 HORAS_CONSTRUCAO = 80
 
@@ -54,6 +63,43 @@ def simular(a):
             "payback_meses": a.construcao * a.custo_dev / economia if economia > 0 else float("inf"),
         })
     return custo_hora, fixo_agente, escalados, revisoes, linhas
+
+
+def espera_horas(acao, revisar, com_agente):
+    """Horas úteis entre o pedido e a resposta final para quem pediu."""
+    if not com_agente:
+        if acao == "enviar":
+            return FILA_FINANCEIRO
+        if acao == "pedir_informacao":
+            return FILA_FINANCEIRO + RESPOSTA_SOLICITANTE + FILA_FINANCEIRO
+        return FILA_FINANCEIRO + ANALISE_ESCALADO
+    if acao == "enviar":
+        return CICLO_AGENTE + (REVISAO_HUMANA if revisar else 0)
+    if acao == "pedir_informacao":
+        return CICLO_AGENTE + RESPOSTA_SOLICITANTE + CICLO_AGENTE
+    return FILA_FINANCEIRO + ANALISE_ESCALADO      # escalado: considerei que não melhora, para não exagerar
+
+
+def simular_espera(caminho=DETALHADO):
+    import pandas as pd
+    d = pd.read_csv(caminho, usecols=["area", "acao", "revisar"])
+    d["revisar"] = d["revisar"].astype(str).str.lower().eq("true")
+    d["antes"] = [espera_horas(a, r, False) for a, r in zip(d["acao"], d["revisar"])]
+    d["depois"] = [espera_horas(a, r, True) for a, r in zip(d["acao"], d["revisar"])]
+    d["mesmo_dia_antes"] = d["antes"] < 8
+    d["mesmo_dia_depois"] = d["depois"] < 8
+    por_area = d.groupby("area")[["antes", "depois", "mesmo_dia_antes", "mesmo_dia_depois"]].mean()
+    por_area["pedidos"] = d.groupby("area").size()
+    total = d[["antes", "depois", "mesmo_dia_antes", "mesmo_dia_depois"]].mean()
+    por_acao = d.assign(tipo=d["acao"] + d["revisar"].map({True: " (com revisão)", False: ""})) \
+        .groupby("tipo")[["antes", "depois"]].agg(["mean", "size"])
+    return por_area, total, por_acao
+
+
+def tempo_legivel(h):
+    if h < 8:
+        return f"{decimal(h)} h".replace(",0 h", " h")
+    return f"{decimal(h / 8)} dias úteis".replace(",0 dias", " dias").replace("1 dias úteis", "1 dia útil")
 
 
 def reais(v):
@@ -107,6 +153,26 @@ def main():
     for l in linhas:
         print(f"| {l['cenario']} | {reais(l['r_manual'])} | {reais(l['r_agente'])} | {reais(l['r_economia'])} | "
               f"{reais(l['r_economia'] * 12)} | {prazo(l['payback_meses'])} |")
+
+    try:
+        por_area, total, por_acao = simular_espera()
+    except FileNotFoundError:
+        print(f"\n(Para a parte de espera, rode antes o executar.py para gerar {DETALHADO}.)")
+        return
+    print("\nEspera de quem pede, por tipo de resposta (horas úteis)\n")
+    print("| Tipo de resposta | Pedidos | Hoje | Com agente |")
+    print("|---|---|---|---|")
+    for tipo, l in por_acao.iterrows():
+        print(f"| {tipo} | {int(l[('antes', 'size')])} | {tempo_legivel(l[('antes', 'mean')])} | "
+              f"{tempo_legivel(l[('depois', 'mean')])} |")
+    print("\nEspera média por área de quem pede\n")
+    print("| Área | Pedidos | Hoje | Com agente | Respondidos em menos de 1 dia útil, hoje | Com agente |")
+    print("|---|---|---|---|---|---|")
+    for area, l in por_area.iterrows():
+        print(f"| {area} | {int(l['pedidos'])} | {tempo_legivel(l['antes'])} | {tempo_legivel(l['depois'])} | "
+              f"{l['mesmo_dia_antes']:.0%} | {l['mesmo_dia_depois']:.0%} |")
+    print(f"| Todas | {int(por_area['pedidos'].sum())} | {tempo_legivel(total['antes'])} | {tempo_legivel(total['depois'])} | "
+          f"{total['mesmo_dia_antes']:.0%} | {total['mesmo_dia_depois']:.0%} |")
 
 
 if __name__ == "__main__":

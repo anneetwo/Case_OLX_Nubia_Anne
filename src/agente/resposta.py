@@ -10,6 +10,7 @@ import re
 
 import pandas as pd
 
+from .seguranca import limpar_texto_pedido
 from .texto import NOME_MES, strip_accents
 
 O_QUE_FALTA = {"data ou valor": "a data ou o valor", "valor": "o valor", "data": "a data"}
@@ -77,7 +78,7 @@ def rascunho(d):
             if info.get("folha"):
                 quem = "a folha"
             elif d.get("fornecedor_txt"):
-                quem = f"a {d['fornecedor_txt']}"
+                quem = f"a {limpar_texto_pedido(d['fornecedor_txt'])}"
             else:
                 quem = "esse fornecedor"
             quando = ""
