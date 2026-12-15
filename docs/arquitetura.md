@@ -43,7 +43,17 @@ conta aparece só com os 4 últimos dígitos e o código de barras nunca aparece
 
 **Gemini (`src/agente/llm.py`).** Entra só quando as regras não conseguem achar nem o fornecedor nem a palavra
 "folha". Ele devolve os campos, eu valido, e a decisão continua nas regras. Na base do case isso não acontece
-nenhuma vez, mas no dia a dia as pessoas escrevem de jeitos novos.
+nenhuma vez, mas no dia a dia as pessoas escrevem de jeitos novos. A chamada ao modelo é feita com o
+[Pydantic AI](https://ai.pydantic.dev/): ele valida a saída num modelo tipado (`CamposPedido`), conta os tokens,
+guarda o histórico de mensagens e deixa trocar de provedor (Gemini ou Ollama) sem mexer no resto.
+
+**Memória de conversa (`src/agente/conversa.py`).** Quando a Selma pergunta a data ou o valor, a resposta da pessoa
+completa o pedido anterior: a `Conversa` guarda os campos já informados e o histórico de mensagens com o LLM.
+Depois que a Selma envia ou escala, a próxima mensagem é um pedido novo. O `executar.py` continua processando
+cada pedido da base como avulso, porque é assim que eles vêm no case.
+
+**Organização das pastas.** `src/tratamento` e `src/agente` são dois domínios que não importam nada um do outro. O que
+os dois usam (funções de texto e a leitura do cadastro) fica na pasta de cima: `src/texto.py` e `src/cadastro.py`.
 
 ## O que eu pensei e não usei
 

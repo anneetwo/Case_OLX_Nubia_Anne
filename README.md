@@ -30,9 +30,21 @@ source .venv/bin/activate          # no Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-A base do case não está aqui no repositório, porque o case pede para não publicar. Descompacte o
-`base_candidato.zip` dentro da pasta `dados/`. Tem que ficar assim: `dados/base_candidato/centros_de_custo.xlsx`.
-Mais detalhes em [dados/LEIA-ME.md](dados/LEIA-ME.md).
+### A base de dados
+
+A base do case **não está no repositório**, porque o case pede para não publicar. Ela é o arquivo
+`base_candidato.zip` que vem junto com o enunciado do case. Se você está revisando e não recebeu o arquivo, me peça
+que eu mando por fora (não por um link público).
+
+Com o zip em mãos, descompacte dentro da pasta `dados/`:
+
+```bash
+unzip base_candidato.zip -d dados/
+ls dados/base_candidato/centros_de_custo.xlsx   # tem que existir
+```
+
+Mais detalhes em [dados/LEIA-ME.md](dados/LEIA-ME.md). Sem a base dá para rodar os testes: só o teste de
+integração, que usa a base real, é pulado.
 
 ```bash
 python executar.py          # limpa os dados, roda o agente e gera resultados/predicoes.csv
@@ -52,14 +64,31 @@ python executar.py
 python scripts/comparar_llm.py     # compara o Gemini com as regras nos 200 pedidos do treino
 ```
 
-A chave fica só no ambiente. Ela nunca entra no código nem no Git.
+A chave fica só no ambiente. Ela nunca entra no código nem no Git. A chamada ao Gemini é feita com o
+[Pydantic AI](https://ai.pydantic.dev/), que valida a resposta do modelo e guarda o histórico da conversa.
+
+### Conversa com memória
+
+Quando a Selma pergunta a data ou o valor, a resposta da pessoa completa o pedido anterior:
+
+```python
+from src.agente.conversa import Conversa
+from src.agente.decisao import Agente
+
+agente = Agente(pagamentos, "dados/base_candidato/centros_de_custo.xlsx")   # pagamentos: saída de consolidar()
+conversa = Conversa(agente, canal="slack", slack="U123")
+conversa.enviar("Preciso do comprovante da Vanguarda Tecnologia de março")   # pede a data ou o valor
+conversa.enviar("Foi o de R$ 1.500,00")                                       # agora acha e envia
+```
 
 ## Organização das pastas
 
 ```
 dados/              onde a base deve ser colocada (fora do Git)
-src/tratamento/     leitura e limpeza dos comprovantes
-src/agente/         leitura dos pedidos, extração, decisão e resposta (parâmetros em parametros.py)
+src/tratamento/     leitura e limpeza dos comprovantes (pipeline em consolidacao.py)
+src/agente/         leitura dos pedidos, extração, decisão, conversa e resposta (parâmetros em parametros.py)
+src/texto.py        funções de texto usadas pelos dois domínios
+src/cadastro.py     leitura de centros_de_custo.xlsx, usada pelos dois domínios
 testes/             testes automatizados
 resultados/         predicoes.csv e a avaliação no treino
 docs/               arquitetura, parâmetros, qualidade dos dados, segurança, uso de IA e custo
@@ -87,5 +116,6 @@ O `predicoes.csv` tem as mesmas colunas do CSV de treino: `id_pedido`, `acao`, `
 
 - Enviar as respostas de verdade pelo Slack ou por e-mail. O agente só deixa o rascunho pronto.
 - Anexar o PDF do comprovante. A base tem os registros, mas não os documentos.
-- Continuar a conversa. Quando o agente pergunta a data ou o valor, a resposta da pessoa entraria como um pedido novo.
+- Ligar a conversa a um canal de verdade. A memória existe (`Conversa`), mas o `executar.py` processa os pedidos da
+  base um a um, como eles vêm no case.
 - Corrigir sozinho os valores que parecem estar em centavos. Eu só marquei esses casos para alguém revisar.

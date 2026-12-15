@@ -53,6 +53,7 @@ Essas configurações ficam em variáveis de ambiente. Nenhuma chave fica no có
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Troca o modelo do Gemini |
 | `OLX_LLM` | automático | `ollama` usa um modelo local, `nenhum` desliga o LLM |
 | `OLX_LLM_MODEL` | `qwen2.5:3b` | Modelo do Ollama |
+| `OLX_LLM_URL` | `http://localhost:11434/v1` | Endereço do Ollama (a interface compatível com OpenAI, que o Pydantic AI usa) |
 
 Na linha de comando, `python executar.py --base <pasta> --saida <pasta>` muda onde fica a base e onde saem os
 resultados.

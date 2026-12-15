@@ -36,7 +36,7 @@ e o que faz cada um não acontecer. Todos têm teste em `testes/test_seguranca.p
   folha). Ele não decide a ação, não escolhe o protocolo e não escreve a resposta.
 - O texto do pedido vai entre marcas `<pedido>` e `</pedido>`, com a instrução de que ele é só um dado. Marcas
   falsas que venham dentro do texto são neutralizadas.
-- A saída do modelo é validada campo a campo (`validar`). O que vier fora do formato é descartado, e o nome do
+- A saída do modelo chega num modelo tipado do Pydantic AI (`CamposPedido`) e depois é validada campo a campo (`campos_validos`). O que vier fora do formato é descartado, e o nome do
   fornecedor é limpo antes de aparecer na resposta.
 - Mesmo que o modelo seja enganado e diga, por exemplo, que o pedido é da folha, a permissão continua vindo do
   cadastro. Há um teste com um texto assim, vindo de alguém de Marketing, e o resultado é escalar.
