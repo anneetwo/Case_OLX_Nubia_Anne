@@ -53,10 +53,13 @@ python -m pytest testes     # roda os testes
 
 Se preferir o Google Colab, os notebooks da pasta [notebooks/](notebooks/) fazem tudo passo a passo.
 
-### Gemini (opcional)
+### Gemini (rede de segurança)
 
-Sem configurar nada, o agente funciona só com regras, e foi assim que gerei as predições. Se quiser ligar o
-Gemini, crie uma chave gratuita no [Google AI Studio](https://aistudio.google.com/apikey) e rode:
+Sem configurar nada, a Selma funciona só com regras, e foi assim que gerei as predições. Com uma chave do
+[Google AI Studio](https://aistudio.google.com/apikey), o Gemini entra quando as regras não entendem um pedido.
+Rodei de verdade nos 200 pedidos do treino: lendo os pedidos com o Gemini, a Selma acertou 100%, sem nenhum envio
+indevido, a uns US$ 1,89 por mês se ele lesse todos os 8.000 pedidos. Detalhes em
+[resultados/comparacao_llm.md](resultados/comparacao_llm.md).
 
 ```bash
 export GEMINI_API_KEY="sua-chave"

@@ -38,8 +38,8 @@ def test_prompt_delimita_o_pedido_e_nao_leva_dados_pessoais():
 
 
 def test_preparar_para_llm_mantem_valor_e_data():
-    t = preparar_para_llm("Paguei R$ 12.345,67 em 10/03/2026, CPF 123.456.789-09, boleto 34191790010104351004791020150008291070026000")
-    assert "12.345,67" in t and "10/03/2026" in t
+    t = preparar_para_llm("Paguei R$ 12.345,67 em 10/03/2026 (ou 2026-03-10), CPF 123.456.789-09, boleto 34191790010104351004791020150008291070026000")
+    assert "12.345,67" in t and "10/03/2026" in t and "2026-03-10" in t
     assert "123.456.789-09" not in t and "34191" not in t
 
 

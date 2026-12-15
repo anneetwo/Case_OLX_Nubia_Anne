@@ -14,6 +14,7 @@ camada gratuita (~10 por minuto). Leva uns 20 minutos.
     GEMINI_API_KEY=... python scripts/comparar_llm.py --intervalo 1   # camada paga
 """
 import argparse
+import json
 import os
 import sys
 import time
@@ -26,7 +27,7 @@ from src.agente.decisao import Agente                 # noqa: E402
 from src.agente.extracao import extrair               # noqa: E402
 from src.agente.llm import ExtratorLLM, modelo_gemini  # noqa: E402
 from src.agente.pedidos import ler_pedidos            # noqa: E402
-from src.texto import norm_text                # noqa: E402
+from src.texto import norm_text                       # noqa: E402
 from src.tratamento.consolidacao import consolidar    # noqa: E402
 
 BASE = os.path.join("dados", "base_candidato")
@@ -46,6 +47,15 @@ class Gravado:
         return self.leituras.get(texto), []
 
 
+def _para_json(g):
+    return {k: (v.isoformat() if hasattr(v, "isoformat") else v) for k, v in g.items()}
+
+
+def _de_json(g):
+    from datetime import date
+    return {k: (date.fromisoformat(v) if k == "data" and isinstance(v, str) else v) for k, v in g.items()}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--intervalo", type=float, default=6.0, help="segundos entre chamadas")
@@ -53,32 +63,47 @@ def main():
     chave = os.getenv("GEMINI_API_KEY")
     if not chave:
         sys.exit("Defina GEMINI_API_KEY (crie a chave no Google AI Studio).")
-    llm = ExtratorLLM(modelo_gemini(chave))
+    llm = ExtratorLLM(modelo_gemini(chave), configuracoes={"temperature": 0})
     gab = pd.read_csv(os.path.join(BASE, "treino", "respostas_treino.csv"))
     ped = ler_pedidos(BASE)
     ped = ped[ped["id_pedido"].isin(gab["id_pedido"])]
 
+    # o que o Gemini já leu fica salvo; se a rodada cair no meio, ela recomeça de onde parou
+    os.makedirs("resultados", exist_ok=True)
+    cache_path = os.path.join("resultados", "comparacao_llm_leituras.json")
+    cache = json.load(open(cache_path, encoding="utf-8")) if os.path.exists(cache_path) else {}
+
     linhas, leituras = [], {}
-    for _, pedido in ped.iterrows():
-        pelas_regras = extrair(pedido["texto"], pedido["data_pedido"])
-        inicio = time.time()
-        pelo_gemini, _ = llm.extrair(pedido["texto"], pedido["data_pedido"])
-        if pelo_gemini is None:             # limite de requisições: espera e tenta mais uma vez
-            time.sleep(30)
-            pelo_gemini, _ = llm.extrair(pedido["texto"], pedido["data_pedido"])
-        latencia = time.time() - inicio
-        pelo_gemini = pelo_gemini or {}
-        leituras[pedido["texto"]] = pelo_gemini
-        linha = {"id_pedido": pedido["id_pedido"], "latencia_s": round(latencia, 2), "falhou": not pelo_gemini}
-        for campo in CAMPOS:
-            regra, gemini = pelas_regras.get(campo), pelo_gemini.get(campo)
-            if campo == "fornecedor_txt":
-                regra, gemini = norm_text(regra or ""), norm_text(gemini or "")
-            if campo == "folha":
-                regra, gemini = bool(regra), bool(gemini)
-            linha[f"igual_{campo}"] = regra == gemini
+    for _, p in ped.iterrows():
+        regras = extrair(p["texto"], p["data_pedido"])
+        pid = p["id_pedido"]
+        if pid in cache:
+            g, lat = _de_json(cache[pid]["leitura"]), cache[pid]["latencia_s"]
+        else:
+            t0, e0, s0 = time.time(), llm.tokens_entrada, llm.tokens_saida
+            g, _ = llm.extrair(p["texto"], p["data_pedido"])
+            if g is None:                   # limite de requisições: espera e tenta mais uma vez
+                time.sleep(30)
+                t0 = time.time()
+                g, _ = llm.extrair(p["texto"], p["data_pedido"])
+            lat = time.time() - t0
+            g = g or {}
+            if g:                           # falha não fica salva, para ser tentada de novo
+                cache[pid] = {"leitura": _para_json(g), "latencia_s": round(lat, 2),
+                              "tokens": [llm.tokens_entrada - e0, llm.tokens_saida - s0]}
+                with open(cache_path, "w", encoding="utf-8") as f:
+                    json.dump(cache, f, ensure_ascii=False)
+            time.sleep(args.intervalo)
+        leituras[p["texto"]] = g
+        linha = {"id_pedido": p["id_pedido"], "latencia_s": round(lat, 2), "falhou": not g}
+        for c in CAMPOS:
+            a, b = regras.get(c), g.get(c)
+            if c == "fornecedor_txt":
+                a, b = norm_text(a or ""), norm_text(b or "")
+            if c == "folha":
+                a, b = bool(a), bool(b)
+            linha[f"igual_{c}"] = a == b
         linhas.append(linha)
-        time.sleep(args.intervalo)
 
     print("Rodando o agente com a leitura do Gemini...")
     pag, _, _ = consolidar(BASE)
@@ -93,11 +118,14 @@ def main():
     erros.to_csv(os.path.join("resultados", "comparacao_llm_erros.csv"), index=False)
 
     n = len(df)
-    ent, sai = llm.tokens_entrada / n, llm.tokens_saida / n
+    lidos = [cache[i] for i in df["id_pedido"] if i in cache]
+    tot_e = sum(v["tokens"][0] for v in lidos)
+    tot_s = sum(v["tokens"][1] for v in lidos)
+    ent, sai = tot_e / max(len(lidos), 1), tot_s / max(len(lidos), 1)
     pe, ps = PRECO.get(llm.modelo, PRECO["gemini-3.5-flash-lite"])
     custo_mes = 8000 * (ent * pe + sai * ps) / 1e6
     resumo = [
-        f"Modelo: {llm.modelo} | pedidos: {n} | chamadas: {llm.chamadas} | falhas: {int(df['falhou'].sum())}",
+        f"Modelo: {llm.modelo} | pedidos: {n} | chamadas nesta rodada: {llm.chamadas} | falhas: {int(df['falhou'].sum())}",
         f"Latência média: {df['latencia_s'].mean():.2f}s",
         f"Tokens por pedido: {ent:.0f} de entrada e {sai:.0f} de saída",
         f"Custo estimado com o Gemini em todos os 8.000 pedidos do mês: US$ {custo_mes:.2f}",

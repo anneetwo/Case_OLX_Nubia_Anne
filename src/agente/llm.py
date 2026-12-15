@@ -139,4 +139,4 @@ def criar_llm():
     if escolha == "ollama":
         return ExtratorLLM(modelo_ollama(), configuracoes={"temperature": 0})
     chave = os.getenv("GEMINI_API_KEY")
-    return ExtratorLLM(modelo_gemini(chave)) if chave else None
+    return ExtratorLLM(modelo_gemini(chave), configuracoes={"temperature": 0}) if chave else None

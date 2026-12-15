@@ -2,8 +2,8 @@
 
 ## Quanto gastei no exercício
 
-Nada com API. As predições foram geradas só com regras. A comparação com o Gemini usa a camada gratuita do
-Google AI Studio. O Claude, que usei como assistente, já estava na minha assinatura, e o Colab e o GitHub são gratuitos.
+Nada com API. As predições foram geradas só com regras. A rodada real com o Gemini nos 200 pedidos do treino
+(cerca de 350 chamadas, contando as refeitas) usou a camada gratuita do Google AI Studio. O Claude, que usei como assistente, já estava na minha assinatura, e o Colab e o GitHub são gratuitos.
 
 ## Quanto custaria em produção
 
@@ -14,14 +14,16 @@ computador comum. Numa máquina pequena de nuvem, rodando de hora em hora, isso 
 
 Para o Gemini, olhei os preços oficiais em dezembro de 2026, por milhão de tokens. O `gemini-3.5-flash-lite` cobra
 US$ 0,30 na entrada e US$ 2,50 na saída. O `gemini-3.8-flash` cobra US$ 0,75 e US$ 3,75 até 31/12/2026 e
-passa para US$ 1,50 e US$ 7,50 em 2027. Cada pedido gasta uns 300 tokens de entrada e 60 de saída.
+passa para US$ 1,50 e US$ 7,50 em 2027. Na rodada real com o Gemini, cada pedido gastou em média 243 tokens de
+entrada e 65 de saída, segundo a própria API (`usageMetadata`).
 
 | Situação | Pedidos que passam pelo Gemini por mês | Flash-Lite | Flash (preço de 2027) |
 |---|---|---|---|
-| Como está hoje: Gemini só quando as regras não entendem (zero na base; conto 5% por segurança) | 400 | US$ 0,10 | US$ 0,36 |
-| Gemini em todos os pedidos | 8.000 | US$ 1,92 | US$ 7,20 |
+| Como está hoje: Gemini só quando as regras não entendem (zero na base; conto 5% por segurança) | 400 | US$ 0,09 | US$ 0,34 |
+| Gemini em todos os pedidos | 8.000 | US$ 1,88 | US$ 6,82 |
 
-Mesmo no pior caso, fica abaixo de R$ 50 por mês, contando o dólar a R$ 6. O gasto com IA é muito pequeno perto do
+Mesmo no pior caso, fica abaixo de R$ 50 por mês, contando o dólar a R$ 6 (uns R$ 41). Nas contas abaixo mantive
+R$ 43, a estimativa que eu tinha feito antes da rodada real, porque ela fica um pouco acima do medido. O gasto com IA é muito pequeno perto do
 tempo que as pessoas gastam hoje.
 
 ## Quanto tempo quem pede espera, antes e depois

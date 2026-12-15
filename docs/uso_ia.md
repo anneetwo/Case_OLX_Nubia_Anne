@@ -4,12 +4,13 @@
 
 - **Claude (Anthropic)**, numa conversa: revisou meu notebook de dados e me ajudou a escrever o agente, os testes e
   estes documentos. Não teve custo extra, porque já estava na minha assinatura.
-- **Gemini (Google)**, pela API: é a parte opcional do agente (`src/agente/llm.py`) e o script que compara o Gemini
-  com as regras (`scripts/comparar_llm.py`). Usa a camada gratuita.
+- **Gemini (Google)**, pela API, com a minha chave do Google AI Studio: é a rede de segurança da Selma
+  (`src/agente/llm.py`) e rodou de verdade nos 200 pedidos do treino (`scripts/comparar_llm.py`). Usa a camada
+  gratuita. Os números estão em [resultados/comparacao_llm.md](../resultados/comparacao_llm.md).
 - **Google Colab**, para rodar os notebooks.
 
 Usei o Claude para fazer as mudanças no código e para rodar os testes. Muitas vezes eu pedia por voz, e ele
-executava, rodava os 44 testes e o processo inteiro e me mostrava os números. Eu não aceitei nenhuma mudança sem
+executava, rodava os 45 testes e o processo inteiro e me mostrava os números. Eu não aceitei nenhuma mudança sem
 ver que os testes passavam e que o resultado no treino continuava em 100%, com 0 envios indevidos.
 
 ## Quanto gastei com IA no exercício
@@ -17,11 +18,13 @@ ver que os testes passavam e que o resultado no treino continuava em 100%, com 0
 | Ferramenta | Para quê | Gasto |
 |---|---|---|
 | Claude | Revisar o notebook, montar o agente, os testes e a documentação | R$ 0,00 a mais (já estava na minha assinatura) |
-| API do Gemini | Rede de segurança do agente e script de comparação | R$ 0,00 (camada gratuita do Google AI Studio) |
+| API do Gemini | Rede de segurança da Selma e rodada real nos 200 pedidos do treino (cerca de 350 chamadas) | R$ 0,00 (camada gratuita do Google AI Studio) |
 | Google Colab e GitHub | Rodar os notebooks e guardar o código | R$ 0,00 |
 | **Total** | | **R$ 0,00** |
 
-As predições entregues foram geradas só com regras, sem nenhuma chamada de API. Em produção, o gasto com a API
+As predições entregues foram geradas só com regras, sem nenhuma chamada de API. A API do Gemini rodou de verdade
+na comparação com o treino: lendo os 200 pedidos, a Selma acertou 100% e não fez nenhum envio indevido, com 243
+tokens de entrada e 65 de saída por pedido. Em produção, o gasto com a API
 fica em até uns R$ 43 por mês no pior caso (Gemini em todos os 8.000 pedidos). As contas estão em
 [custo.md](custo.md).
 
@@ -30,7 +33,7 @@ fica em até uns R$ 43 por mês no pior caso (Gemini em todos os 8.000 pedidos).
 | Etapa | Tempo |
 |---|---|
 | Rodar tudo (ler 175 arquivos, limpar 150 mil registros e responder 8.000 pedidos) | uns 80 segundos |
-| Rodar os 44 testes | uns 65 segundos |
+| Rodar os 45 testes | uns 65 segundos |
 
 O trabalho com IA aconteceu em dois dias, 14 e 15 de dezembro de 2026. A etapa de dados eu já tinha feito antes,
 sozinha.
@@ -42,6 +45,7 @@ sozinha.
 | Simulação de custo e tempo, segurança e registro de uso de IA | 14/12, à noite |
 | Animação de antes e depois e piloto ao vivo | 14/12, à noite |
 | Parâmetros num arquivo só, notebooks renumerados e publicação no GitHub | 15/12, de manhã |
+| API do Gemini ligada de verdade e rodada nos 200 pedidos do treino | 15/12, à tarde |
 
 ## Como foi o trabalho
 
@@ -75,6 +79,13 @@ sozinha.
 | Deixar o Gemini ver o pedido inteiro, com e-mail e números | Recusei | Vai só o texto, sem dados de quem pediu e com conta e CPF trocados por marcadores |
 | Confiar só nas regras para não enviar errado | Pedi uma trava a mais | Uma conferência final separada refaz as regras 1, 2 e 4 antes de cada envio. Detalhes em [seguranca.md](seguranca.md) |
 | Respostas mais formais, tipo "Segue o comprovante. Qualquer dúvida, estamos à disposição." | Pedi para mudar | Achei com cara de robô. Agora elas soam como um colega do financeiro respondendo |
+
+## Erros que a rodada real com o Gemini pegou
+
+- A limpeza que esconde números longos antes de mandar o texto para a API também escondia datas no formato
+  2026-08-14, e o Gemini recebia "[número]" no lugar da data. Corrigi e coloquei um teste.
+- Numa chamada, o Gemini devolveu um nome com o acento quebrado e a Selma escalou o pedido em vez de perguntar.
+  Não foi envio errado, mas passei a pedir temperatura 0 para as respostas variarem menos.
 
 ## Erros da IA que os testes pegaram
 
