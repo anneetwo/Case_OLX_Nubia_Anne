@@ -7,7 +7,6 @@
 - **Gemini (Google)**, pela API: é a parte opcional do agente (`src/agente/llm.py`) e o script que compara o Gemini
   com as regras (`scripts/comparar_llm.py`). Usa a camada gratuita.
 - **Google Colab**, para rodar os notebooks.
-- **Canva**, para os slides da banca. O Claude montou a primeira versão e eu revisei.
 
 Usei o Claude para fazer as mudanças no código e para rodar os testes. Muitas vezes eu pedia por voz, e ele
 executava, rodava os 44 testes e o processo inteiro e me mostrava os números. Eu não aceitei nenhuma mudança sem
@@ -41,7 +40,7 @@ sozinha.
 | Revisão do notebook de dados com o Claude | 14/12, à tarde |
 | Agente, testes, predições e documentação | 14/12, à tarde |
 | Simulação de custo e tempo, segurança e registro de uso de IA | 14/12, à noite |
-| Slides, animação de antes e depois e piloto ao vivo | 14/12, à noite |
+| Animação de antes e depois e piloto ao vivo | 14/12, à noite |
 | Parâmetros num arquivo só, notebooks renumerados e publicação no GitHub | 15/12, de manhã |
 
 ## Como foi o trabalho
