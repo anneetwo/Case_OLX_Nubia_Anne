@@ -53,7 +53,7 @@ class ExtratorGemini:
     def _chamar(self, prompt):
         corpo = json.dumps({
             "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            "generationConfig": {"responseMimeType": "application/json"},
+            "generationConfig": {"responseMimeType": "application/json", "temperature": 0},
         }).encode()
         req = urllib.request.Request(self.URL.format(modelo=self.modelo), data=corpo,
                                      headers={"Content-Type": "application/json",

@@ -13,3 +13,5 @@ saidas/
 __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/
+resultados/comparacao_llm_leituras.json
+resultados/comparacao_llm_erros.csv

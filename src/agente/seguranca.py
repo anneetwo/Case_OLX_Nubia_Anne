@@ -37,7 +37,8 @@ def preparar_para_llm(texto):
 
 def _eh_valor_ou_data(trecho):
     t = trecho.strip()
-    return bool(re.fullmatch(r"\d{1,3}(\.\d{3})+", t) or re.fullmatch(r"\d{1,2}/\d{1,2}(/\d{2,4})?", t))
+    return bool(re.fullmatch(r"\d{1,3}(\.\d{3})+", t) or re.fullmatch(r"\d{1,2}/\d{1,2}(/\d{2,4})?", t)
+                or re.fullmatch(r"20\d{2}-\d{2}-\d{2}", t))
 
 
 def resposta_segura(texto, protocolo=""):
