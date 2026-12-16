@@ -1,4 +1,4 @@
-# Roda os testes e a checagem de tipos a cada push e a cada pull request.
+# Roda lint, formatação, complexidade, testes com cobertura e tipos a cada push e a cada pull request.
 # A base do case não está no repositório, então o teste de integração é pulado aqui;
 # os outros testes usam dados de exemplo criados dentro dos próprios testes.
 name: testes
@@ -20,8 +20,14 @@ jobs:
           python-version: "3.12"
           cache: pip
       - name: Instalar dependências
-        run: pip install -r requirements.txt mypy
-      - name: Testes
-        run: python -m pytest testes -q
+        run: pip install -r requirements-dev.txt
+      - name: Lint (ruff check)
+        run: ruff check --output-format=github .
+      - name: Formatação (ruff format)
+        run: ruff format --check .
+      - name: Complexidade cognitiva (máximo 15 por função, como o SonarLint)
+        run: complexipy
+      - name: Testes e cobertura (mínimo 95%, configurado no pyproject.toml)
+        run: python -m pytest
       - name: Tipos
         run: mypy src --ignore-missing-imports

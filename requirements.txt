@@ -5,3 +5,4 @@ rapidfuzz>=3.6
 pydantic-ai-slim[google,openai]>=2.81   # LLM opcional (Gemini ou Ollama); sem chave o agente roda só com regras
 tabulate>=0.9
 pytest>=8.0
+pytest-cov>=5.0
