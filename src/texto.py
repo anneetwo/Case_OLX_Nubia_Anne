@@ -2,12 +2,25 @@
 
 Ficam aqui, na pasta de cima, para que `tratamento` e `agente` não precisem importar nada um do outro.
 """
+
 import re
 import unicodedata
 
 # número do mês -> nome, para escrever a resposta ("Achei 2 pagamentos em março")
-NOME_MES = {1: "janeiro", 2: "fevereiro", 3: "março", 4: "abril", 5: "maio", 6: "junho", 7: "julho",
-            8: "agosto", 9: "setembro", 10: "outubro", 11: "novembro", 12: "dezembro"}
+NOME_MES = {
+    1: "janeiro",
+    2: "fevereiro",
+    3: "março",
+    4: "abril",
+    5: "maio",
+    6: "junho",
+    7: "julho",
+    8: "agosto",
+    9: "setembro",
+    10: "outubro",
+    11: "novembro",
+    12: "dezembro",
+}
 
 
 def strip_accents(texto):

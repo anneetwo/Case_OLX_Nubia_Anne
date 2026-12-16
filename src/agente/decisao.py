@@ -12,6 +12,7 @@ A resposta ao solicitante é montada em `resposta.py` (regra 4: conta mascarada)
 `Agente` é uma classe porque carrega estado de verdade: os índices de busca dos 147 mil pagamentos,
 montados uma vez só, e o LLM. As regras em si são funções.
 """
+
 import numpy as np
 import pandas as pd
 from rapidfuzz import fuzz, process
@@ -19,13 +20,14 @@ from rapidfuzz import fuzz, process
 from .. import cadastro
 from ..texto import norm_text, sem_sufixo
 from .extracao import extrair
-from .parametros import (AREAS_FOLHA, CC_FOLHA, CORTE_FUZZY, CORTE_PALAVRA, TOLERANCIA_MIL,
-                         TOLERANCIA_VALOR)
+from .parametros import AREAS_FOLHA, CC_FOLHA, CORTE_FUZZY, CORTE_PALAVRA, TOLERANCIA_MIL, TOLERANCIA_VALOR
 from .resposta import rascunho
 from .seguranca import trava_final
 from .tipos import Campos, Decisao, Origem, campos_vazios
 
 MODOS_LLM = ("reserva", "sempre")
+MIN_PALAVRAS_APELIDO = 2  # "Café Copa" pode ser apelido de "Café & Copa Ltda"
+MIN_LETRAS_APELIDO = 5  # uma palavra curta demais não identifica ninguém
 
 
 def palavra_a_palavra(nome_a, nome_b, corte=CORTE_PALAVRA):
@@ -34,8 +36,9 @@ def palavra_a_palavra(nome_a, nome_b, corte=CORTE_PALAVRA):
     palavras_a, palavras_b = nome_a.split(), nome_b.split()
     if len(palavras_a) != len(palavras_b):
         palavras_a, palavras_b = sem_sufixo(nome_a).split(), sem_sufixo(nome_b).split()
-    return (len(palavras_a) == len(palavras_b)
-            and all(fuzz.ratio(a, b) >= corte for a, b in zip(palavras_a, palavras_b)))
+    return len(palavras_a) == len(palavras_b) and all(
+        fuzz.ratio(a, b) >= corte for a, b in zip(palavras_a, palavras_b, strict=True)
+    )
 
 
 def juntar_com_memoria(campos_novos: Campos, campos_anteriores: Campos | None) -> Campos:
@@ -90,8 +93,9 @@ class Agente:
         return solicitante if solicitante else (None, None)
 
     # ------------------------------------------------------------ o que a pessoa pediu
-    def entender(self, pedido, campos_anteriores: Campos | None = None,
-                 historico_llm=()) -> tuple[Campos, Origem, list]:
+    def entender(
+        self, pedido, campos_anteriores: Campos | None = None, historico_llm=()
+    ) -> tuple[Campos, Origem, list]:
         """Lê a mensagem (regras, e o LLM se precisar) e junta com a memória da conversa.
         Devolve (campos, quem leu, mensagens novas trocadas com o LLM)."""
         campos, origem, mensagens = self.ler_mensagem(pedido, historico_llm)
@@ -108,7 +112,7 @@ class Agente:
         lidos, mensagens = self.llm.extrair(pedido["texto"], pedido["data_pedido"], historico=historico_llm)
         if not lidos:
             return campos, "regras", mensagens
-        if sempre:                       # só o que o LLM leu, para medir o LLM sozinho
+        if sempre:  # só o que o LLM leu, para medir o LLM sozinho
             campos = campos_vazios()
         # `campos_validos` (llm.py) só devolve chaves de Campos, já conferidas
         campos.update({campo: valor for campo, valor in lidos.items() if valor not in (None, "")})  # type: ignore[typeddict-item]
@@ -122,15 +126,17 @@ class Agente:
         nome = norm_text(nome_txt)
         if nome in self.linhas_por_nome:
             return [nome], "exato"
-        if nome in self.nomes_sem_sufixo:                              # citou sem Ltda/ME/EPP/S.A.
+        if nome in self.nomes_sem_sufixo:  # citou sem Ltda/ME/EPP/S.A.
             return self.nomes_sem_sufixo[nome], "sem_sufixo"
         palavras = set(nome.split())
         contem = [outro for outro in self.nomes if palavras <= set(outro.split())]
-        if contem and (len(palavras) >= 2 or len(nome) >= 5):          # apelido: "Café & Copa", "NuvemBR"
+        if contem and (
+            len(palavras) >= MIN_PALAVRAS_APELIDO or len(nome) >= MIN_LETRAS_APELIDO
+        ):  # apelido: "Café & Copa", "NuvemBR"
             return contem, "apelido"
         parecidos = process.extract(nome, self.nomes, scorer=fuzz.ratio, limit=5, score_cutoff=CORTE_FUZZY)
         parecidos = [(outro, nota) for outro, nota, _ in parecidos if palavra_a_palavra(nome, outro)]
-        if parecidos:                                                  # erro de digitação: "Vaguarda"
+        if parecidos:  # erro de digitação: "Vaguarda"
             melhor_nota = parecidos[0][1]
             return [outro for outro, nota in parecidos if nota == melhor_nota], "aproximado"
         return [], "nao_encontrado"
@@ -140,8 +146,9 @@ class Agente:
         if campos["folha"]:
             candidatos = self.folha
         else:
-            linhas = (np.concatenate([self.linhas_por_nome[nome] for nome in nomes]) if nomes
-                      else np.array([], int))
+            linhas = (
+                np.concatenate([self.linhas_por_nome[nome] for nome in nomes]) if nomes else np.array([], int)
+            )
             candidatos = self.pagamentos.iloc[linhas]
         filtros = []
         if campos["data"] is not None:
@@ -153,8 +160,10 @@ class Agente:
         if campos["valor"] is not None:
             candidatos = candidatos[(candidatos["valor"] - campos["valor"]).abs() < TOLERANCIA_VALOR]
             filtros.append("valor")
-        elif campos["valor_aprox"] is not None:                       # "uns R$ 8,2 mil"
-            candidatos = candidatos[(candidatos["valor"] / 1000 - campos["valor_aprox"]).abs() <= TOLERANCIA_MIL]
+        elif campos["valor_aprox"] is not None:  # "uns R$ 8,2 mil"
+            candidatos = candidatos[
+                (candidatos["valor"] / 1000 - campos["valor_aprox"]).abs() <= TOLERANCIA_MIL
+            ]
             filtros.append("valor_aprox")
         return candidatos, filtros
 
@@ -168,30 +177,63 @@ class Agente:
             nomes, como_achou = [], "folha"
         else:
             nomes, como_achou = self.achar_fornecedores(campos["fornecedor_txt"])
-        decisao: Decisao = {"id_pedido": pedido["id_pedido"], "canal": pedido["canal"], "solicitante": nome_solicitante,
-                   "area": area, "fornecedor_txt": campos["fornecedor_txt"], "match_fornecedor": como_achou,
-                   "extracao": origem, "info": campos, "protocolo": "", "arquivo": "", "pagamento": None,
-                   "n_candidatos": 0, "revisar": origem == "llm", "mensagens_llm": mensagens_llm}
+        decisao: Decisao = {
+            "id_pedido": pedido["id_pedido"],
+            "canal": pedido["canal"],
+            "solicitante": nome_solicitante,
+            "area": area,
+            "fornecedor_txt": campos["fornecedor_txt"],
+            "match_fornecedor": como_achou,
+            "extracao": origem,
+            "info": campos,
+            "protocolo": "",
+            "arquivo": "",
+            "pagamento": None,
+            "n_candidatos": 0,
+            "revisar": origem == "llm",
+            "mensagens_llm": mensagens_llm,
+        }
 
         if area is None:
-            decisao.update({"acao": "escalar", "motivo": "solicitante_desconhecido",
-                            "justificativa": "Solicitante fora do cadastro; não dá para checar permissão."})
+            decisao.update(
+                {
+                    "acao": "escalar",
+                    "motivo": "solicitante_desconhecido",
+                    "justificativa": "Solicitante fora do cadastro; não dá para checar permissão.",
+                }
+            )
         elif not campos["folha"] and como_achou == "sem_nome":
-            decisao.update({"acao": "pedir_informacao", "motivo": "sem_identificacao",
-                            "falta": "fornecedor, data e valor",
-                            "justificativa": "Pedido não identifica fornecedor nem pagamento (regra 6)."})
+            decisao.update(
+                {
+                    "acao": "pedir_informacao",
+                    "motivo": "sem_identificacao",
+                    "falta": "fornecedor, data e valor",
+                    "justificativa": "Pedido não identifica fornecedor nem pagamento (regra 6).",
+                }
+            )
         elif not campos["folha"] and not nomes:
-            decisao.update({"acao": "escalar", "motivo": "sem_comprovante",
-                            "justificativa": f"Fornecedor '{campos['fornecedor_txt']}' sem nenhum comprovante "
-                                             "na base (regra 5)."})
+            decisao.update(
+                {
+                    "acao": "escalar",
+                    "motivo": "sem_comprovante",
+                    "justificativa": f"Fornecedor '{campos['fornecedor_txt']}' sem nenhum comprovante "
+                    "na base (regra 5).",
+                }
+            )
         else:
             decisao.update(self.decidir_entre_candidatos(campos, nomes, area, como_achou))
         decisao["revisar"] = bool(decisao["revisar"] or origem == "llm")
         decisao["resposta_rascunho"] = rascunho(decisao)
         bloqueio = trava_final(decisao, self.cc_area)
-        if bloqueio:                     # nunca deveria acontecer; se acontecer, uma pessoa decide
-            decisao.update({"acao": "escalar", "motivo": "trava_seguranca", "revisar": True,
-                            "justificativa": f"Envio bloqueado pela trava de segurança: {bloqueio}."})
+        if bloqueio:  # nunca deveria acontecer; se acontecer, uma pessoa decide
+            decisao.update(
+                {
+                    "acao": "escalar",
+                    "motivo": "trava_seguranca",
+                    "revisar": True,
+                    "justificativa": f"Envio bloqueado pela trava de segurança: {bloqueio}.",
+                }
+            )
             decisao["resposta_rascunho"] = rascunho(decisao)
         return decisao
 
@@ -200,38 +242,88 @@ class Agente:
         protocolos = sorted(candidatos["protocolo"].unique())
         resultado: Decisao = {"n_candidatos": len(protocolos), "filtros": filtros}
         if not protocolos:
-            return {**resultado, "acao": "escalar", "motivo": "sem_comprovante",
-                    "justificativa": "Nenhum comprovante corresponde ao fornecedor, data e valor citados (regra 5)."}
+            return {
+                **resultado,
+                "acao": "escalar",
+                "motivo": "sem_comprovante",
+                "justificativa": "Nenhum comprovante corresponde ao fornecedor, data e valor citados (regra 5).",
+            }
         if len(protocolos) > 1:
-            tem_valor = "valor" in filtros or "valor_aprox" in filtros
-            tem_data = "data" in filtros
-            falta = "data ou valor" if not (tem_valor or tem_data) else ("valor" if tem_data else "data")
-            criterio = ", ".join(filtros) if filtros else "só o fornecedor"
-            return {**resultado, "acao": "pedir_informacao", "motivo": "varios_pagamentos", "falta": falta,
-                    "protocolo": " | ".join(protocolos) if filtros else "",
-                    "candidatos": candidatos.sort_values("data_dt"),
-                    "justificativa": f"{len(protocolos)} pagamentos possíveis ({criterio}); "
-                                     f"perguntar {falta} (regras 3 e 6)."}
-
+            return {**resultado, **perguntar_entre_varios(candidatos, protocolos, filtros)}
         pagamento = candidatos.iloc[0]
-        resultado.update({"protocolo": pagamento["protocolo"], "arquivo": pagamento["arquivo"], "pagamento": pagamento,
-                          "revisar": bool(como_achou == "aproximado" or pagamento["data_incerta"]
-                                          or pagamento["valor_suspeito"])})
-        cc = pagamento["cc_resolvido"]
-        dono = self.cc_area.get(cc)
-        if cc == CC_FOLHA:
-            if area in AREAS_FOLHA:
-                return {**resultado, "acao": "enviar", "motivo": "folha_autorizada",
-                        "justificativa": f"Folha ({cc}); solicitante de {area}, área autorizada (regra 1)."}
-            return {**resultado, "acao": "escalar", "motivo": "folha_sem_permissao",
-                    "justificativa": f"Folha ({cc}); solicitante de {area} não é de RH ou Finanças (regra 1)."}
-        if dono != area:
-            return {**resultado, "acao": "escalar", "motivo": "area_sem_permissao",
-                    "justificativa": f"Solicitante de {area}; o centro de custo {cc} pertence a {dono} (regra 2)."}
-        segunda_via = " Havia 2ª via; usada a mais recente (regra 3)." if pagamento["via"] == 2 else ""
-        aproximado = " Nome com erro de digitação reconhecido." if como_achou == "aproximado" else ""
-        return {**resultado, "acao": "enviar", "motivo": "unico_area_dona",
-                "justificativa": f"Pagamento único; solicitante é da área dona de {cc} ({dono}).{segunda_via}{aproximado}"}
+        resultado.update(
+            {
+                "protocolo": pagamento["protocolo"],
+                "arquivo": pagamento["arquivo"],
+                "pagamento": pagamento,
+                "revisar": precisa_revisar(pagamento, como_achou),
+            }
+        )
+        return {**resultado, **decidir_permissao(pagamento, area, self.cc_area, como_achou)}
 
     def processar(self, pedidos) -> list[Decisao]:
         return [self.decidir(pedido) for _, pedido in pedidos.iterrows()]
+
+
+def o_que_perguntar(filtros):
+    """Com vários pagamentos, pergunta o que a pessoa ainda não disse: data, valor, ou qualquer um dos dois."""
+    tem_valor = "valor" in filtros or "valor_aprox" in filtros
+    tem_data = "data" in filtros
+    if tem_data:
+        return "valor"
+    return "data" if tem_valor else "data ou valor"
+
+
+def perguntar_entre_varios(candidatos, protocolos, filtros) -> Decisao:
+    """Regras 3 e 6: mais de um pagamento possível -> pedir_informacao."""
+    falta = o_que_perguntar(filtros)
+    criterio = ", ".join(filtros) if filtros else "só o fornecedor"
+    return {
+        "acao": "pedir_informacao",
+        "motivo": "varios_pagamentos",
+        "falta": falta,
+        "protocolo": " | ".join(protocolos) if filtros else "",
+        "candidatos": candidatos.sort_values("data_dt"),
+        "justificativa": f"{len(protocolos)} pagamentos possíveis ({criterio}); perguntar {falta} (regras 3 e 6).",
+    }
+
+
+def precisa_revisar(pagamento, como_achou) -> bool:
+    """Envio que alguém deve conferir: nome com erro de digitação, data corrigida ou valor estranho."""
+    return bool(como_achou == "aproximado" or pagamento["data_incerta"] or pagamento["valor_suspeito"])
+
+
+def decidir_folha(cc, area) -> Decisao:
+    """Regra 1: folha só vai para RH ou Finanças."""
+    if area in AREAS_FOLHA:
+        return {
+            "acao": "enviar",
+            "motivo": "folha_autorizada",
+            "justificativa": f"Folha ({cc}); solicitante de {area}, área autorizada (regra 1).",
+        }
+    return {
+        "acao": "escalar",
+        "motivo": "folha_sem_permissao",
+        "justificativa": f"Folha ({cc}); solicitante de {area} não é de RH ou Finanças (regra 1).",
+    }
+
+
+def decidir_permissao(pagamento, area, cc_area, como_achou) -> Decisao:
+    """Regras 1 e 2 para um pagamento único: enviar se a pessoa pode ver, escalar se não pode."""
+    cc = pagamento["cc_resolvido"]
+    if cc == CC_FOLHA:
+        return decidir_folha(cc, area)
+    dono = cc_area.get(cc)
+    if dono != area:
+        return {
+            "acao": "escalar",
+            "motivo": "area_sem_permissao",
+            "justificativa": f"Solicitante de {area}; o centro de custo {cc} pertence a {dono} (regra 2).",
+        }
+    segunda_via = " Havia 2ª via; usada a mais recente (regra 3)." if pagamento["via"] == 2 else ""  # noqa: PLR2004
+    aproximado = " Nome com erro de digitação reconhecido." if como_achou == "aproximado" else ""
+    return {
+        "acao": "enviar",
+        "motivo": "unico_area_dona",
+        "justificativa": f"Pagamento único; solicitante é da área dona de {cc} ({dono}).{segunda_via}{aproximado}",
+    }

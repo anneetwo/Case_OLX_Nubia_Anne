@@ -1,4 +1,5 @@
 """Compara as decisões do agente com o gabarito dos 200 pedidos de treino."""
+
 import pandas as pd
 
 
@@ -21,36 +22,66 @@ def avaliar(decisoes, gabarito):
     comparado["envio_indevido"] = (comparado["acao"] == "enviar") & ~comparado["ok"]
     por_acao = comparado.groupby("acao_gab").agg(pedidos=("ok", "size"), acertos=("ok", "sum"))
     por_acao["acuracia"] = por_acao["acertos"] / por_acao["pedidos"]
-    return {"merge": comparado, "acerto_acao": comparado["ok_acao"].mean(), "acerto_completo": comparado["ok"].mean(),
-            "envios_indevidos": int(comparado["envio_indevido"].sum()), "por_acao": por_acao,
-            "confusao": pd.crosstab(comparado["acao_gab"], comparado["acao"], rownames=["gabarito"], colnames=["agente"])}
+    return {
+        "merge": comparado,
+        "acerto_acao": comparado["ok_acao"].mean(),
+        "acerto_completo": comparado["ok"].mean(),
+        "envios_indevidos": int(comparado["envio_indevido"].sum()),
+        "por_acao": por_acao,
+        "confusao": pd.crosstab(
+            comparado["acao_gab"], comparado["acao"], rownames=["gabarito"], colnames=["agente"]
+        ),
+    }
 
 
 def relatorio_md(av, decisoes):
     comparado = av["merge"]
     linhas = [
-        "# Avaliação no conjunto de treino (200 pedidos)", "",
+        "# Avaliação no conjunto de treino (200 pedidos)",
+        "",
         f"- Acerto da ação: **{av['acerto_acao']:.1%}**",
         f"- Acerto da ação e do protocolo: **{av['acerto_completo']:.1%}**",
-        f"- Envios indevidos (erro mais grave da política): **{av['envios_indevidos']}**", "",
-        "## Por tipo de ação (gabarito)", "",
-        av["por_acao"].assign(acuracia=av["por_acao"]["acuracia"].map("{:.1%}".format)).to_markdown(), "",
-        "## Matriz de confusão", "", av["confusao"].to_markdown(), "",
-        "## Erros", "",
+        f"- Envios indevidos (erro mais grave da política): **{av['envios_indevidos']}**",
+        "",
+        "## Por tipo de ação (gabarito)",
+        "",
+        av["por_acao"].assign(acuracia=av["por_acao"]["acuracia"].map("{:.1%}".format)).to_markdown(),
+        "",
+        "## Matriz de confusão",
+        "",
+        av["confusao"].to_markdown(),
+        "",
+        "## Erros",
+        "",
     ]
     erros = comparado[~comparado["ok"]]
     if erros.empty:
         linhas.append("Nenhum erro no treino.")
     else:
-        linhas.append(erros[["id_pedido", "acao_gab", "acao", "protocolo_gab", "protocolo", "motivo_gab"]]
-                      .to_markdown(index=False))
-    linhas += ["", "## Distribuição das ações nos 8.000 pedidos", "",
-               decisoes["acao"].value_counts().rename("pedidos").to_frame().assign(
-                   proporcao=lambda t: (t["pedidos"] / t["pedidos"].sum()).map("{:.1%}".format)).to_markdown(),
-               "", "## Motivos nos 8.000 pedidos", "",
-               decisoes["motivo"].value_counts().rename("pedidos").to_frame().to_markdown(), "",
-               f"Envios marcados para alguém conferir antes: {int(decisoes['revisar'].sum())}", "",
-               "Um cuidado: ajustei as regras olhando esses 200 pedidos, então o acerto aqui é otimista. "
-               "A proporção de cada ação nos 8.000 pedidos ficou igual à do treino, o que é um bom sinal, "
-               "mas não prova que todas as decisões estão certas."]
+        linhas.append(
+            erros[["id_pedido", "acao_gab", "acao", "protocolo_gab", "protocolo", "motivo_gab"]].to_markdown(
+                index=False
+            )
+        )
+    linhas += [
+        "",
+        "## Distribuição das ações nos 8.000 pedidos",
+        "",
+        decisoes["acao"]
+        .value_counts()
+        .rename("pedidos")
+        .to_frame()
+        .assign(proporcao=lambda t: (t["pedidos"] / t["pedidos"].sum()).map("{:.1%}".format))
+        .to_markdown(),
+        "",
+        "## Motivos nos 8.000 pedidos",
+        "",
+        decisoes["motivo"].value_counts().rename("pedidos").to_frame().to_markdown(),
+        "",
+        f"Envios marcados para alguém conferir antes: {int(decisoes['revisar'].sum())}",
+        "",
+        "Um cuidado: ajustei as regras olhando esses 200 pedidos, então o acerto aqui é otimista. "
+        "A proporção de cada ação nos 8.000 pedidos ficou igual à do treino, o que é um bom sinal, "
+        "mas não prova que todas as decisões estão certas.",
+    ]
     return "\n".join(linhas) + "\n"

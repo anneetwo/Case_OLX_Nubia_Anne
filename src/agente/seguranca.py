@@ -11,12 +11,15 @@ o texto do pedido tente enganar o agente, estas funções conferem tudo de novo 
   trocados por marcadores e com tamanho limitado.
 - `csv_seguro`: impede que uma célula vire fórmula quando alguém abre o CSV no Excel.
 """
+
 import re
 
 import pandas as pd
 
-from .tipos import Decisao
 from .parametros import AREAS_FOLHA, CC_FOLHA, MAX_NOME, MAX_TEXTO_LLM
+from .tipos import Decisao
+
+MIN_DIGITOS_DOCUMENTO = 9  # 9 dígitos ou mais seguidos parecem conta, CPF ou CNPJ
 
 
 def limpar_texto_pedido(s, maximo=MAX_NOME):
@@ -38,8 +41,11 @@ def preparar_para_llm(texto):
 
 def _eh_valor_ou_data(trecho):
     t = trecho.strip()
-    return bool(re.fullmatch(r"\d{1,3}(\.\d{3})+", t) or re.fullmatch(r"\d{1,2}/\d{1,2}(/\d{2,4})?", t)
-                or re.fullmatch(r"20\d{2}-\d{2}-\d{2}", t))
+    return bool(
+        re.fullmatch(r"\d{1,3}(\.\d{3})+", t)
+        or re.fullmatch(r"\d{1,2}/\d{1,2}(/\d{2,4})?", t)
+        or re.fullmatch(r"20\d{2}-\d{2}-\d{2}", t)
+    )
 
 
 def resposta_segura(texto, protocolo=""):
@@ -51,7 +57,7 @@ def resposta_segura(texto, protocolo=""):
     if re.search(r"\d{5,}", t):
         return False
     for trecho in re.findall(r"\d[\d/\s-]*\d", t):
-        if len(re.sub(r"\D", "", trecho)) >= 9:
+        if len(re.sub(r"\D", "", trecho)) >= MIN_DIGITOS_DOCUMENTO:
             return False
     return "BOL" not in t.upper().replace("BOLETO", "")
 
@@ -84,5 +90,7 @@ def csv_seguro(df):
     df = df.copy()
     for c in df.columns:
         if pd.api.types.is_object_dtype(df[c]) or pd.api.types.is_string_dtype(df[c]):
-            df[c] = df[c].map(lambda v: "'" + v if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r") else v)
+            df[c] = df[c].map(
+                lambda v: "'" + v if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r") else v
+            )
     return df

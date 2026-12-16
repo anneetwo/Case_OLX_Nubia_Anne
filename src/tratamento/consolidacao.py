@@ -12,6 +12,7 @@
 Cada etapa recebe um DataFrame e devolve outro, sem mexer em variável de fora. As métricas do
 relatório de qualidade ficam separadas, nas funções `medir_*`, que só olham a entrada e a saída das etapas.
 """
+
 import os
 import re
 from difflib import get_close_matches
@@ -26,13 +27,34 @@ from . import leitores
 ANO = 2026
 PROTOCOLO_VALIDO = r"^PAG-\d{4}-\d{6}$"
 CAMPOS_DE_TEXTO = ["favorecido", "cnpj", "cc", "forma", "conta"]
-COLUNAS = ["protocolo", "data", "valor", "favorecido", "cnpj", "cc", "forma", "conta", "via", "arquivo",
-           "cc_norm", "cc_resolvido", "cnpj_canonico", "fav_canonico", "fav_norm", "data_suspeita",
-           "data_original", "data_corrigida", "data_incerta", "valor_negativo", "valor_ausente",
-           "valor_suspeito"]
+COLUNAS = [
+    "protocolo",
+    "data",
+    "valor",
+    "favorecido",
+    "cnpj",
+    "cc",
+    "forma",
+    "conta",
+    "via",
+    "arquivo",
+    "cc_norm",
+    "cc_resolvido",
+    "cnpj_canonico",
+    "fav_canonico",
+    "fav_norm",
+    "data_suspeita",
+    "data_original",
+    "data_corrigida",
+    "data_incerta",
+    "valor_negativo",
+    "valor_ausente",
+    "valor_suspeito",
+]
 
 
 # ---------------------------------------------------------------- etapas do pipeline
+
 
 def tem_protocolo(registros):
     return registros["protocolo"].str.match(PROTOCOLO_VALIDO)
@@ -104,49 +126,56 @@ def normalizar_cc(cc_bruto, ccs_validos):
     return ""
 
 
+def fornecedores_parecidos(nomes, por_nome, corte=0.88):
+    """Nome digitado -> fornecedor do cadastro com nome parecido (ou None). Calcula uma vez por nome."""
+    nomes_do_cadastro = list(por_nome)
+    parecidos = {}
+    for nome in set(nomes) - set(por_nome) - {""}:
+        achado = get_close_matches(nome, nomes_do_cadastro, n=1, cutoff=corte)
+        parecidos[nome] = por_nome[achado[0]] if achado else None
+    return parecidos
+
+
+def centro_de_custo(cc_do_comprovante, fornecedor, cc_mais_comum_do_cnpj):
+    """CC do comprovante > CC padrão do fornecedor > CC mais frequente daquele CNPJ."""
+    if cc_do_comprovante:
+        return cc_do_comprovante
+    if fornecedor:
+        return fornecedor[2]
+    return cc_mais_comum_do_cnpj
+
+
+def cc_mais_comum_por_cnpj(pagamentos):
+    com_cc = pagamentos[(pagamentos["cc_norm"] != "") & (pagamentos["_chave_cnpj"] != "")]
+    return com_cc.groupby("_chave_cnpj")["cc_norm"].agg(lambda ccs: ccs.mode().iloc[0]).to_dict()
+
+
 def resolver_fornecedor_e_cc(pagamentos, planilhas):
-    """Acha o fornecedor no cadastro (por CNPJ, nome exato ou nome parecido) e decide o centro de custo:
-    CC do comprovante > CC padrão do fornecedor > CC mais frequente daquele CNPJ."""
+    """Acha o fornecedor no cadastro (por CNPJ, nome exato ou nome parecido) e decide o centro de custo."""
     area_por_cc = cadastro.area_por_centro_de_custo(planilhas["centros_de_custo"])
     por_cnpj = cadastro.fornecedores_por_cnpj(planilhas["fornecedores"])
     por_nome = cadastro.fornecedores_por_nome(planilhas["fornecedores"])
-    nomes_do_cadastro = list(por_nome)
+
     ccs_validos = set(area_por_cc)
 
     pagamentos = pagamentos.copy()
     pagamentos["cc_norm"] = pagamentos["cc"].apply(lambda cc: normalizar_cc(cc, ccs_validos))
     pagamentos["_chave_cnpj"] = pagamentos["cnpj"].apply(lambda cnpj: norm_cnpj(cnpj).lstrip("0"))
-    com_cc = pagamentos[(pagamentos["cc_norm"] != "") & (pagamentos["_chave_cnpj"] != "")]
-    cc_mais_comum = com_cc.groupby("_chave_cnpj")["cc_norm"].agg(lambda ccs: ccs.mode().iloc[0]).to_dict()
-    parecidos = {}                       # nome digitado -> fornecedor do cadastro (evita repetir a busca)
-
-    def achar_no_cadastro(chave_cnpj, nome):
-        if chave_cnpj in por_cnpj:
-            return por_cnpj[chave_cnpj]
-        if nome in por_nome:
-            return por_nome[nome]
-        if not nome:
-            return None
-        if nome not in parecidos:
-            achado = get_close_matches(nome, nomes_do_cadastro, n=1, cutoff=0.88)
-            parecidos[nome] = por_nome.get(achado[0]) if achado else None
-        return parecidos[nome]
+    pagamentos["_nome"] = pagamentos["favorecido"].fillna("").astype(str).str.strip()
+    cc_mais_comum = cc_mais_comum_por_cnpj(pagamentos)
+    sem_cnpj_no_cadastro = ~pagamentos["_chave_cnpj"].isin(list(por_cnpj))
+    parecidos = fornecedores_parecidos(pagamentos.loc[sem_cnpj_no_cadastro, "_nome"].map(norm_text), por_nome)
 
     def resolver_linha(linha):
-        favorecido = str(linha["favorecido"] or "").strip()
-        fornecedor = achar_no_cadastro(linha["_chave_cnpj"], norm_text(favorecido))
-        if linha["cc_norm"]:
-            cc = linha["cc_norm"]
-        elif fornecedor:
-            cc = fornecedor[2]                                   # CC padrão do fornecedor
-        else:
-            cc = cc_mais_comum.get(linha["_chave_cnpj"], "")
-        razao_social, cnpj = (fornecedor[0], fornecedor[1]) if fornecedor else (favorecido, norm_cnpj(linha["cnpj"]))
+        nome = norm_text(linha["_nome"])
+        fornecedor = por_cnpj.get(linha["_chave_cnpj"]) or por_nome.get(nome) or parecidos.get(nome)
+        cc = centro_de_custo(linha["cc_norm"], fornecedor, cc_mais_comum.get(linha["_chave_cnpj"], ""))
+        razao_social, cnpj = fornecedor[:2] if fornecedor else (linha["_nome"], norm_cnpj(linha["cnpj"]))
         return pd.Series([cc, cnpj, razao_social, norm_text(razao_social)])
 
     novas = ["cc_resolvido", "cnpj_canonico", "fav_canonico", "fav_norm"]
     pagamentos[novas] = pagamentos.apply(resolver_linha, axis=1)
-    return pagamentos.drop(columns="_chave_cnpj")
+    return pagamentos.drop(columns=["_chave_cnpj", "_nome"])
 
 
 def marcar_datas_suspeitas(pagamentos, ano=ANO):
@@ -169,6 +198,7 @@ def conferir(pagamentos, ccs_validos, ano=ANO):
 
 # ---------------------------------------------------------------- métricas de qualidade
 
+
 def medir_registros_brutos(registros):
     return {
         "registros_lidos": len(registros),
@@ -181,11 +211,16 @@ def medir_registros_brutos(registros):
 
 def medir_duplicatas(com_protocolo, deduplicados):
     """Conflito = o mesmo protocolo aparece com valores ou CNPJs diferentes."""
-    por_protocolo = com_protocolo.dropna(subset=["valor"]).groupby("protocolo").agg(
-        n_valor=("valor", "nunique"), n_cnpj=("cnpj", lambda cnpjs: cnpjs[cnpjs != ""].nunique()))
+    por_protocolo = (
+        com_protocolo.dropna(subset=["valor"])
+        .groupby("protocolo")
+        .agg(n_valor=("valor", "nunique"), n_cnpj=("cnpj", lambda cnpjs: cnpjs[cnpjs != ""].nunique()))
+    )
     com_conflito = (por_protocolo["n_valor"] > 1) | (por_protocolo["n_cnpj"] > 1)
-    return {"duplicatas_com_conflito": int(com_conflito.sum()),
-            "duplicados_removidos": len(com_protocolo) - len(deduplicados)}
+    return {
+        "duplicatas_com_conflito": int(com_conflito.sum()),
+        "duplicados_removidos": len(com_protocolo) - len(deduplicados),
+    }
 
 
 def medir_correcoes(pagamentos, ano=ANO):
@@ -203,6 +238,7 @@ def medir_correcoes(pagamentos, ano=ANO):
 
 # ---------------------------------------------------------------- juntando tudo
 
+
 def consolidar(base_dir, saidas=None):
     """Roda o tratamento completo. Devolve (pagamentos, descartados, qualidade)."""
     planilhas = cadastro.ler_cadastro(os.path.join(base_dir, "centros_de_custo.xlsx"))
@@ -211,16 +247,21 @@ def consolidar(base_dir, saidas=None):
 
     com_protocolo = manter_com_protocolo(registros)
     deduplicados = deduplicar(com_protocolo)
-    pagamentos = (deduplicados
-                  .pipe(corrigir_datas)
-                  .pipe(marcar_valores)
-                  .pipe(resolver_fornecedor_e_cc, planilhas)
-                  .pipe(marcar_datas_suspeitas)
-                  .pipe(conferir, ccs_validos))[COLUNAS]
+    pagamentos = (
+        deduplicados.pipe(corrigir_datas)
+        .pipe(marcar_valores)
+        .pipe(resolver_fornecedor_e_cc, planilhas)
+        .pipe(marcar_datas_suspeitas)
+        .pipe(conferir, ccs_validos)
+    )[COLUNAS]
     descartados = separar_sem_protocolo(registros)
 
-    qualidade = {**contagens_leitura, **medir_registros_brutos(registros),
-                 **medir_duplicatas(com_protocolo, deduplicados), **medir_correcoes(pagamentos)}
+    qualidade = {
+        **contagens_leitura,
+        **medir_registros_brutos(registros),
+        **medir_duplicatas(com_protocolo, deduplicados),
+        **medir_correcoes(pagamentos),
+    }
     if saidas:
         salvar(pagamentos, descartados, qualidade, saidas)
     return pagamentos, descartados, qualidade
