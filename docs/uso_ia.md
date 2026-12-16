@@ -2,14 +2,15 @@
 
 ## Ferramentas
 
-- **Claude (Anthropic)**, numa conversa: revisou meu notebook de dados e me ajudou a escrever o agente, os testes e
-  estes documentos. Não teve custo extra, porque já estava na minha assinatura.
+- **Claude (Anthropic)**, numa conversa: revisou o meu notebook de dados e a primeira versão do agente, que eu já
+  tinha escrito, e me ajudou a melhorar o código: refatoração, memória de conversa, testes, CI e estes documentos.
+  Não teve custo extra, porque já estava na minha assinatura.
 - **Gemini (Google)**, pela API, com a minha chave do Google AI Studio: é a rede de segurança da Selma
   (`src/agente/llm.py`) e rodou de verdade nos 200 pedidos do treino (`scripts/comparar_llm.py`). Usa a camada
   gratuita. Os números estão em [resultados/comparacao_llm.md](../resultados/comparacao_llm.md).
 - **Google Colab**, para rodar os notebooks.
 
-Usei o Claude para fazer as mudanças no código e para rodar os testes. Muitas vezes eu pedia por voz, e ele
+Usei o Claude para revisar e melhorar o código e para rodar os testes. Muitas vezes eu pedia por voz, e ele
 executava, rodava os testes (45 no começo, 56 hoje) e o processo inteiro e me mostrava os números. Eu não aceitei nenhuma mudança sem
 ver que os testes passavam e que o resultado no treino continuava em 100%, com 0 envios indevidos.
 
@@ -17,7 +18,7 @@ ver que os testes passavam e que o resultado no treino continuava em 100%, com 0
 
 | Ferramenta | Para quê | Gasto |
 |---|---|---|
-| Claude | Revisar o notebook, montar o agente, os testes e a documentação, e aplicar o feedback dos revisores | R$ 0,00 a mais (já estava na minha assinatura) |
+| Claude | Revisar o notebook e o agente, melhorar o código, os testes e a documentação | R$ 0,00 a mais (já estava na minha assinatura) |
 | API do Gemini | Rede de segurança da Selma e rodada real nos 200 pedidos do treino (cerca de 350 chamadas) | R$ 0,00 (camada gratuita do Google AI Studio) |
 | Google Colab e GitHub | Rodar os notebooks e guardar o código | R$ 0,00 |
 | **Total** | | **R$ 0,00** |
@@ -41,7 +42,7 @@ sozinha.
 | Etapa | Quando |
 |---|---|
 | Revisão do notebook de dados com o Claude | 14/12, à tarde |
-| Agente, testes, predições e documentação | 14/12, à tarde |
+| Revisão do agente, testes, predições e documentação | 14/12, à tarde |
 | Simulação de custo e tempo, segurança e registro de uso de IA | 14/12, à noite |
 | Animação de antes e depois e piloto ao vivo | 14/12, à noite |
 | Parâmetros num arquivo só, notebooks renumerados e publicação no GitHub | 15/12, de manhã |
@@ -50,9 +51,10 @@ sozinha.
 
 ## Como foi o trabalho
 
-1. Fiz sozinha a primeira etapa, a leitura e a limpeza dos dados, no notebook 01.
-2. Pedi ao Claude para revisar essa etapa e comparar com o gabarito de treino.
-3. Depois pedi para ele montar o agente e me explicar cada passo, e fui revisando as decisões.
+1. Fiz sozinha a primeira etapa, a leitura e a limpeza dos dados, no notebook 01 do Colab.
+2. Escrevi a primeira versão do agente.
+3. Pedi ao Claude para revisar as duas partes, comparar com o gabarito de treino e me explicar cada sugestão, e fui
+   decidindo o que aceitar.
 4. Antes de aceitar qualquer coisa, rodei os testes e o processo inteiro para conferir os números.
 5. Mostrei o código para dois colegas. Passei o feedback deles para o Claude, pedi a refatoração numa branch
    separada e só juntei no main depois de ver que o `predicoes.csv` continuava idêntico.
