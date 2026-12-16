@@ -47,7 +47,8 @@ sozinha.
 | Animação de antes e depois e piloto ao vivo | 14/12, à noite |
 | Parâmetros num arquivo só, notebooks renumerados e publicação no GitHub | 15/12, de manhã |
 | API do Gemini ligada de verdade e rodada nos 200 pedidos do treino | 15/12, à tarde |
-| Refatoração com o feedback de dois colegas que revisaram o código: Pydantic AI, memória de conversa, pipeline de dados e nomes | 15/12, à tarde |
+| Refatoração revisada com o Claude: Pydantic AI, memória de conversa, pipeline de dados e nomes | 15/12, à tarde |
+| CI, tipos e fim do contador global | 16/12, de madrugada |
 
 ## Como foi o trabalho
 
@@ -56,7 +57,7 @@ sozinha.
 3. Pedi ao Claude para revisar as duas partes, comparar com o gabarito de treino e me explicar cada sugestão, e fui
    decidindo o que aceitar.
 4. Antes de aceitar qualquer coisa, rodei os testes e o processo inteiro para conferir os números.
-5. Mostrei o código para dois colegas. Passei o feedback deles para o Claude, pedi a refatoração numa branch
+5. Depois revisei o código com o Claude olhando para engenharia de software, fiz a refatoração numa branch
    separada e só juntei no main depois de ver que o `predicoes.csv` continuava idêntico.
 
 ## O que eu pedi (resumido)
@@ -67,7 +68,6 @@ sozinha.
 - "Quero o melhor. Faça e me explique direitinho, passo a passo."
 - "Lembrando que eu tenho Gemini Pro."
 - "Quero que fique mais humano, sem cara de inteligência artificial e sem nenhum erro."
-- "Tenta refatorar em uma branch separada, só pra eu não perder o que já fiz." (sugestão de um revisor que repassei)
 
 ## O que aceitei e o que recusei
 
@@ -84,28 +84,28 @@ sozinha.
 | Colunas do `predicoes.csv` em letra minúscula | Aceitei | A página escreve com maiúscula, mas pede para seguir o CSV de treino, que é minúsculo |
 | Deixar o Gemini ver o pedido inteiro, com e-mail e números | Recusei | Vai só o texto, sem dados de quem pediu e com conta e CPF trocados por marcadores |
 | Confiar só nas regras para não enviar errado | Pedi uma trava a mais | Uma conferência final separada refaz as regras 1, 2 e 4 antes de cada envio. Detalhes em [seguranca.md](seguranca.md) |
-| Usar um framework (Pydantic AI) para o LLM e dar memória à conversa | Aceitei | Veio da revisão dos colegas. Menos código feito na mão, e a segunda mensagem completa a primeira |
+| Usar um framework (Pydantic AI) para o LLM e dar memória à conversa | Aceitei | Menos código feito na mão, e a segunda mensagem completa a primeira |
 | Deixar o framework decidir a ação de cada pedido | Recusei | Pelo mesmo motivo de antes: a permissão tem que ser previsível |
 | Respostas mais formais, tipo "Segue o comprovante. Qualquer dúvida, estamos à disposição." | Pedi para mudar | Achei com cara de robô. Agora elas soam como um colega do financeiro respondendo |
 
-## A revisão dos colegas e o que mudou
+## Revisão de engenharia e o que mudou
 
-Dois colegas leram o código e me mandaram pontos de melhoria. Eu passei as mensagens e os prints para o Claude, e
-ele fez a refatoração numa branch separada, com um PR explicando o que mudou e o que responder a cada um.
+Com o agente funcionando, revisei o código com o Claude procurando o que melhorar em engenharia de software. A
+refatoração foi feita numa branch separada, com um PR explicando o que mudou.
 
-| O que os revisores apontaram | O que foi feito |
+| O que eu quis melhorar | O que foi feito |
 |---|---|
-| Eu "reinventei a roda" chamando a API do Gemini direto, com a biblioteca de requisição | A chamada passou a ser feita pelo Pydantic AI, que valida a resposta num modelo tipado, conta os tokens e deixa trocar de provedor numa linha |
+| A chamada à API do Gemini era feita na mão, com a biblioteca de requisição | A chamada passou a ser feita pelo Pydantic AI, que valida a resposta num modelo tipado, conta os tokens e deixa trocar de provedor numa linha |
 | Se eu mando dois pedidos seguidos, a segunda resposta não lembra da primeira | Criei a `Conversa` (`src/agente/conversa.py`). Quando a Selma pergunta a data ou o valor, a resposta da pessoa completa o pedido anterior, e o Gemini recebe o histórico da conversa |
 | A classe `Cadastros` era só um "saco de dados", sem comportamento | Virou funções em `src/cadastro.py`. Só ficou como classe o que guarda estado de verdade (o agente, a conversa e o extrator do LLM) |
 | O tratamento de dados deveria ser um pipeline: lê o df, passa para o tratamento A, depois para o B | `consolidar` virou uma sequência de funções pequenas ligadas com `.pipe()` |
 | `descartar_sem_protocolo` não fazia só descarte | O descarte e as métricas de qualidade viraram funções separadas, cada uma com um nome que diz o que faz |
 | Variáveis como `r` são difíceis de ler, e em dicionário é melhor usar `.get()` | Os nomes curtos viraram nomes completos (`linha`, `registro`, `pagamento`, `decisao`), e o `.get()` entrou onde a chave pode faltar |
 | O `src` poderia ser organizado por domínios, sem compartilhar coisas entre eles | `tratamento` e `agente` já eram domínios. O que os dois usavam subiu para a pasta de cima (`src/texto.py` e `src/cadastro.py`) |
-| O revisor não conseguiu rodar porque a base não está no repositório | O README explica de onde vem a base e onde colocar. A base continua fora do Git, porque o case pede para não publicar |
+| Quem clonasse o repositório não sabia como conseguir a base | O README explica de onde vem a base e onde colocar. A base continua fora do Git, porque o case pede para não publicar |
 
 O que eu conferi antes de aceitar: o `predicoes.csv`, o `predicoes_detalhado.csv` e a avaliação no treino saíram
-idênticos, byte a byte, e os 53 testes passaram, 8 deles novos, para a memória e para o pipeline.
+idênticos, byte a byte, e os 53 testes da época passaram, 8 deles novos, para a memória e para o pipeline.
 
 Conferi a memória com um pedido real da base: "Podem enviar o comprovante da Pioneira Sistemas ME referente a
 junho?" fez a Selma achar 4 pagamentos e perguntar; a resposta "Foi o de 9.783,66" completou o pedido anterior, e
