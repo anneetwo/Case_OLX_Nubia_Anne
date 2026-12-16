@@ -1,10 +1,12 @@
 """Leitores dos comprovantes: XML (v1, v2 e arquivos quebrados), TXT (3 layouts) e Excel.
 
-Todos devolvem dicionários com as mesmas chaves (ver `novo_registro`). O dicionário `qa`
-conta o que acontece na leitura e alimenta o relatório de qualidade de dados.
+Todos devolvem dicionários com as mesmas chaves (ver `novo_registro`) e, junto, as contagens do que
+aconteceu na leitura (layouts, correções, linhas perdidas), que alimentam o relatório de qualidade de dados.
+Cada leitor devolve as próprias contagens; nada fica guardado em variável global.
 """
 import glob
 import html
+from collections import Counter
 import os
 import re
 import xml.etree.ElementTree as ET
@@ -16,7 +18,7 @@ import pandas as pd
 from .normalizacao import (norm_cnpj, norm_protocolo, parse_data, parse_valor, parse_via,
                            valor_com_sinal)
 
-qa = {
+CONTAGENS_ZERADAS = {
     "xml_v1": 0, "xml_v2": 0, "xml_ampersand_corrigido": 0, "xml_quebrado_regex": 0,
     "xml_regex_registros": 0,
     "txt_ponto_virgula": 0, "txt_pipe": 0, "txt_largura_fixa": 0, "txt_latin1": 0,
@@ -133,7 +135,9 @@ def xml_regex(text, fname):
 
 
 def ler_xml(path):
+    """Devolve (registros lidos pelo parser, registros recuperados por regex, contagens)."""
     fname = os.path.basename(path)
+    contagens = Counter()
     text, _ = ler_texto(path)
     try:
         root = ET.fromstring(text)
@@ -142,22 +146,21 @@ def ler_xml(path):
         corrigido = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", corrigido)
         try:
             root = ET.fromstring(corrigido)
-            qa["xml_ampersand_corrigido"] += 1
+            contagens["xml_ampersand_corrigido"] += 1
         except ET.ParseError as e:
-            qa.setdefault("xml_quebrados_lista", []).append(f"{fname}: {e}")
-            qa["xml_quebrado_regex"] += 1
-            return [], xml_regex(text, fname)
+            contagens["xml_quebrado_regex"] += 1
+            return [], xml_regex(text, fname), contagens
 
     regs = []
     for elem in root:
         tag = elem.tag.lower()
         if tag == "pagamento":
-            qa["xml_v1"] += 1
+            contagens["xml_v1"] += 1
             regs.append(registro_xml_v1(elem, fname))
         elif tag == "registro":
-            qa["xml_v2"] += 1
+            contagens["xml_v2"] += 1
             regs.append(registro_xml_v2(elem, fname))
-    return regs, []
+    return regs, [], contagens
 
 RE_PROT = re.compile(r"PAG-?\d{4}-?\d{6}")
 RE_CNPJ = re.compile(r"\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}")
@@ -168,7 +171,7 @@ RE_CC = re.compile(r"CC-[A-Z]{2,3}-\d{2}")
 RE_LARGURA_FIXA = re.compile(r"^(\d{8})(-?\d{12,13})(\d{14})(.*)$")
 
 
-def _ler_linha_regex(linha, fname):
+def ler_linha_por_regex(linha, fname):
     # plano B para linha fora do layout: acha cada campo pelo formato, não pela posição
     largura_fixa = RE_LARGURA_FIXA.match(linha)
     if largura_fixa:
@@ -209,64 +212,65 @@ def _ler_linha_regex(linha, fname):
                          via, fname)
 
 
-def linha_txt_regex(linha, fname):
-    """Lê a linha por regex e conta as que foram recuperadas."""
-    registro = _ler_linha_regex(linha, fname)
-    if registro is not None:
-        qa["txt_linhas_recuperadas_regex"] += 1
-    return registro
-
-
 def ler_txt(path):
+    """Devolve (registros, contagens)."""
     fname = os.path.basename(path)
+    contagens = Counter()
     text, usou_latin1 = ler_texto(path)
     if usou_latin1:
-        qa["txt_latin1"] += 1
+        contagens["txt_latin1"] += 1
+
+    def por_regex(linha):
+        """Plano B para linha fora do layout; conta as que foram recuperadas."""
+        registro = ler_linha_por_regex(linha, fname)
+        if registro is not None:
+            contagens["txt_linhas_recuperadas_regex"] += 1
+        return registro
 
     linhas = [linha.rstrip("\r\n") for linha in text.splitlines() if linha.strip()]
     if not linhas:
-        return []
+        return [], contagens
     primeira = linhas[0]
     regs = []
 
     if ";" in primeira:
-        qa["txt_ponto_virgula"] += 1
+        contagens["txt_ponto_virgula"] += 1
         inicio = 1 if "protocolo" in primeira.lower() else 0
         for linha in linhas[inicio:]:
             campos = linha.split(";")
             if eh_linha_total(campos[0]):
-                qa["linhas_total_ignoradas"] += 1
+                contagens["linhas_total_ignoradas"] += 1
             elif campos[0].strip().lower() == "protocolo":
                 continue                                   # cabeçalho repetido no meio do arquivo
             elif len(campos) == 9:
                 # protocolo;data;valor;favorecido;cnpj;centro_custo;forma;conta_destino;via
                 regs.append(novo_registro(*campos[:7], campos[7].strip(), parse_via(campos[8]), fname))
             else:
-                regs.append(linha_txt_regex(linha, fname))
+                regs.append(por_regex(linha))
     elif "|" in primeira:
-        qa["txt_pipe"] += 1
+        contagens["txt_pipe"] += 1
         inicio = 1 if "favorecido" in primeira.lower() else 0
         for linha in linhas[inicio:]:
             campos = linha.split("|")
             if eh_linha_total(campos[0]):
-                qa["linhas_total_ignoradas"] += 1
+                contagens["linhas_total_ignoradas"] += 1
                 continue
             if len(campos) == 10 and "" in campos:
                 # um "|" a mais desloca todas as colunas; removo o campo vazio extra
                 campos.remove("")
-                qa["txt_pipe_campo_vazio_extra"] += 1
+                contagens["txt_pipe_campo_vazio_extra"] += 1
             if len(campos) == 9:
                 # data|favorecido|cnpj|valor|forma|centro_custo|protocolo|via|conta_destino
                 data, favorecido, cnpj, valor, forma, cc, protocolo, via, conta = campos
                 regs.append(novo_registro(protocolo, data, valor, favorecido, cnpj, cc, forma, conta.strip(),
                                           parse_via(via), fname))
             else:
-                regs.append(linha_txt_regex(linha, fname))
+                regs.append(por_regex(linha))
     else:
-        qa["txt_largura_fixa"] += 1
+        contagens["txt_largura_fixa"] += 1
         for linha in linhas:
             if len(linha) < 103:
-                regs.append(linha_txt_regex(linha, fname))   # linha cortada ou desalinhada
+                regs.append(por_regex(linha))   # linha cortada ou desalinhada
                 continue
             try:
                 valor = int(linha[8:21]) / 100.0
@@ -277,10 +281,9 @@ def ler_txt(path):
                                       linha[75:85].strip(), linha[99:102].strip(), "",
                                       parse_via(linha[102:103].strip()), fname))
 
-    # linhas que nem a regex conseguiu ler (sem protocolo) ficam contadas no qa
-    perdidas = sum(registro is None for registro in regs)
-    qa["txt_linhas_perdidas"] += perdidas
-    return [registro for registro in regs if registro is not None]
+    # linhas que nem a regex conseguiu ler (sem protocolo)
+    contagens["txt_linhas_perdidas"] += sum(registro is None for registro in regs)
+    return [registro for registro in regs if registro is not None], contagens
 
 HEADER_MAP = {
     "protocolo": "protocolo", "id": "protocolo",
@@ -296,12 +299,14 @@ HEADER_MAP = {
 
 
 def ler_excel(path):
+    """Devolve (registros, contagens)."""
     fname = os.path.basename(path)
+    contagens = Counter()
     regs = []
     wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
     for aba in wb.sheetnames:
         if aba.strip().lower() == "aux":
-            qa["excel_abas_aux_ignoradas"] += 1
+            contagens["excel_abas_aux_ignoradas"] += 1
             continue
 
         linhas = wb[aba].iter_rows(values_only=True)
@@ -316,45 +321,43 @@ def ler_excel(path):
                 break
         if not col_idx:
             continue
-        qa["excel_abas_lidas"] += 1
+        contagens["excel_abas_lidas"] += 1
 
         for row in linhas:
             if not row or all(v is None for v in row):
                 continue
             if "protocolo" in col_idx and col_idx["protocolo"] < len(row) and eh_linha_total(row[col_idx["protocolo"]]):
-                qa["linhas_total_ignoradas"] += 1      # rodapé "TOTAL" da aba
+                contagens["linhas_total_ignoradas"] += 1      # rodapé "TOTAL" da aba
                 continue
             pega = lambda nome: row[col_idx[nome]] if nome in col_idx and col_idx[nome] < len(row) else None
             bruto = pega("data")
             if isinstance(bruto, (int, float)) and not isinstance(bruto, bool):
-                qa["excel_datas_serial"] += 1
+                contagens["excel_datas_serial"] += 1
             regs.append(novo_registro(pega("protocolo"), bruto, pega("valor"), pega("favorecido"),
                                       pega("cnpj"), pega("cc"), pega("forma"),
                                       str(pega("conta") or "").strip(), parse_via(pega("via")), fname))
     wb.close()
-    return regs
-
-
-def reset_qa():
-    for k in list(qa):
-        if k == "xml_quebrados_lista":
-            del qa[k]
-        else:
-            qa[k] = 0
+    return regs, contagens
 
 
 def ler_todos(base_dir):
-    """Lê as três origens e devolve um DataFrame com todos os registros brutos."""
-    reset_qa()
-    comp = os.path.join(base_dir, "comprovantes")
+    """Lê as três origens. Devolve (DataFrame com todos os registros brutos, contagens da leitura)."""
+    comprovantes = os.path.join(base_dir, "comprovantes")
+    contagens = Counter(CONTAGENS_ZERADAS)
     registros, registros_regex = [], []
-    for path in sorted(glob.glob(os.path.join(comp, "xml", "*.xml"))):
-        ok, rec = ler_xml(path)
-        registros += ok
-        registros_regex += rec
-    qa["xml_regex_registros"] = len(registros_regex)
-    for path in sorted(glob.glob(os.path.join(comp, "txt", "*.txt"))):
-        registros += ler_txt(path)
-    for path in sorted(glob.glob(os.path.join(comp, "excel", "*.xlsx"))):
-        registros += ler_excel(path)
-    return pd.concat([pd.DataFrame(registros), pd.DataFrame(registros_regex)], ignore_index=True)
+    for path in sorted(glob.glob(os.path.join(comprovantes, "xml", "*.xml"))):
+        pelo_parser, por_regex, do_arquivo = ler_xml(path)
+        registros += pelo_parser
+        registros_regex += por_regex
+        contagens.update(do_arquivo)
+    contagens["xml_regex_registros"] = len(registros_regex)
+    for path in sorted(glob.glob(os.path.join(comprovantes, "txt", "*.txt"))):
+        do_arquivo, contagens_do_arquivo = ler_txt(path)
+        registros += do_arquivo
+        contagens.update(contagens_do_arquivo)
+    for path in sorted(glob.glob(os.path.join(comprovantes, "excel", "*.xlsx"))):
+        do_arquivo, contagens_do_arquivo = ler_excel(path)
+        registros += do_arquivo
+        contagens.update(contagens_do_arquivo)
+    todos = pd.concat([pd.DataFrame(registros), pd.DataFrame(registros_regex)], ignore_index=True)
+    return todos, dict(contagens)

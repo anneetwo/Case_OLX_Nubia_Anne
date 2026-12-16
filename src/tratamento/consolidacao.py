@@ -207,7 +207,7 @@ def consolidar(base_dir, saidas=None):
     """Roda o tratamento completo. Devolve (pagamentos, descartados, qualidade)."""
     planilhas = cadastro.ler_cadastro(os.path.join(base_dir, "centros_de_custo.xlsx"))
     ccs_validos = set(cadastro.area_por_centro_de_custo(planilhas["centros_de_custo"]))
-    registros = leitores.ler_todos(base_dir)
+    registros, contagens_leitura = leitores.ler_todos(base_dir)
 
     com_protocolo = manter_com_protocolo(registros)
     deduplicados = deduplicar(com_protocolo)
@@ -219,7 +219,7 @@ def consolidar(base_dir, saidas=None):
                   .pipe(conferir, ccs_validos))[COLUNAS]
     descartados = separar_sem_protocolo(registros)
 
-    qualidade = {**leitores.qa, **medir_registros_brutos(registros),
+    qualidade = {**contagens_leitura, **medir_registros_brutos(registros),
                  **medir_duplicatas(com_protocolo, deduplicados), **medir_correcoes(pagamentos)}
     if saidas:
         salvar(pagamentos, descartados, qualidade, saidas)
