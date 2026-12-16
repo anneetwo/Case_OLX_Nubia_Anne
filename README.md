@@ -177,5 +177,7 @@ O `predicoes.csv` tem as mesmas colunas do CSV de treino: `id_pedido`, `acao`, `
 - Próximo passo de produto: a minha expectativa é que a Selma mande os casos para um canal de Slack dos
   responsáveis no financeiro, com o rascunho da resposta e o motivo (escalado, revisar antes de enviar), para uma
   pessoa aprovar ou assumir. Isso ainda não está feito.
+- Outro próximo passo: montar uma base com os PDFs dos comprovantes, ligada pelo protocolo, para a Selma já anexar o
+  documento na resposta em vez de só citar os dados do pagamento.
 - Próximos passos de engenharia: guardar as datas como data e salvar em Parquet, trocar o `apply` linha a linha do
   tratamento por um `merge`, e deixar o ano de referência como parâmetro.
