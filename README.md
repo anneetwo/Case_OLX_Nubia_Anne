@@ -91,14 +91,19 @@ python executar.py
 Isso limpa os dados, roda a Selma nos 8.000 pedidos e grava em `resultados/` o `predicoes.csv`, o
 `predicoes_detalhado.csv` e a `avaliacao_treino.md`.
 
-**4. Rode os testes:**
+**4. Rode os testes e as checagens de qualidade:**
 
 ```bash
-python -m pytest testes
+pip install -r requirements-dev.txt
+ruff check .            # lint
+ruff format --check .   # formatação
+complexipy              # complexidade cognitiva de cada função (máximo 15)
+python -m pytest        # testes, com cobertura mínima de 95%
+mypy src --ignore-missing-imports
 ```
 
 Sem a base, os testes rodam com dados de exemplo e só os 2 de integração, que precisam da base real, são pulados.
-O GitHub roda os testes e a checagem de tipos (`mypy src`) a cada push.
+O GitHub roda as cinco checagens a cada push; se uma falhar, o build fica vermelho.
 
 **5. (Opcional) Ligue o Gemini.** Sem chave, a Selma funciona só com regras, e foi assim que as predições foram
 geradas. Com uma chave gratuita do [Google AI Studio](https://aistudio.google.com/apikey):
@@ -129,8 +134,14 @@ conversa.enviar("Foi o de R$ 1.500,00")                                       # 
 
 ## Engenharia
 
-- **Testes:** 56 testes automatizados, cobrindo os leitores, o tratamento, as 6 regras, a memória de conversa, a
-  segurança e um teste de integração na base real. Eles rodam no GitHub Actions a cada push.
+- **Testes:** 244 testes automatizados, com 99% de cobertura de linhas e ramos (o CI exige pelo menos 95%).
+  Cobrem cada formato de data e de valor, os leitores, o pipeline inteiro numa base pequena criada no teste,
+  as 6 regras, a memória de conversa (inclusive guardar e restaurar) e a segurança.
+- **Funções pequenas:** nenhuma função passa de 15 de complexidade cognitiva (a métrica do SonarLint), conferido
+  pelo `complexipy` no CI. Formatos de data, layouts de TXT e tipos de resposta viraram tabelas de funções
+  pequenas, cada uma testável sozinha.
+- **Lint e formatação:** `ruff` com as regras padrão mais complexidade (C90), exceção genérica (BLE), bugbear (B),
+  pylint (PL) e outras, configuradas em `pyproject.toml`. Nenhum `except Exception`.
 - **Tipos:** a decisão e os campos do pedido têm o formato declarado em `src/agente/tipos.py`, conferido pelo `mypy`.
 - **Tratamento como pipeline:** etapas pequenas encadeadas com `.pipe()`, sem estado global. As métricas de qualidade
   ficam em funções separadas.
