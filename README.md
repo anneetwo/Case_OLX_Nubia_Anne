@@ -174,5 +174,8 @@ O `predicoes.csv` tem as mesmas colunas do CSV de treino: `id_pedido`, `acao`, `
 - A memória de conversa existe (`Conversa`), mas ainda não está ligada a um canal de verdade. O `executar.py`
   processa os pedidos da base um a um, como eles vêm no case.
 - Valores que parecem estar em centavos só são marcados para revisão, não corrigidos sozinhos.
+- Próximo passo de produto: a minha expectativa é que a Selma mande os casos para um canal de Slack dos
+  responsáveis no financeiro, com o rascunho da resposta e o motivo (escalado, revisar antes de enviar), para uma
+  pessoa aprovar ou assumir. Isso ainda não está feito.
 - Próximos passos de engenharia: guardar as datas como data e salvar em Parquet, trocar o `apply` linha a linha do
   tratamento por um `merge`, e deixar o ano de referência como parâmetro.
