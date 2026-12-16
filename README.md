@@ -49,9 +49,13 @@ pedido (CSV, Slack, e-mail) ──► extração ──► busca do pagamento �
 | Pedidos sem gabarito respondidos (`predicoes.csv`) | 7.800: 3.900 envios, 1.952 escalados e 1.948 pedidos de informação |
 | Tempo para rodar tudo | cerca de 60 segundos, sem custo de API |
 | Gemini lendo os 200 pedidos do treino no lugar das regras | 100% de acerto, 0 envios indevidos, cerca de US$ 1,89 por mês para 8.000 pedidos |
+| Trabalho na mão hoje, cenário médio | 667 horas por mês (8.000 pedidos × 5 minutos), cerca de 4 pessoas a 168 h por mês |
+| Trabalho que sobra com a Selma | 174 horas por mês (2.002 escalados a 5 minutos e 432 revisões a 1 minuto), uma economia de 493 horas |
 
 Um cuidado: ajustei as regras olhando o treino, então o 100% é otimista. A distribuição das ações nos 8.000 pedidos
-ficou igual à do treino, o que é um bom sinal, mas não prova que todas as decisões estão certas. Mais em
+ficou igual à do treino, o que é um bom sinal, mas não prova que todas as decisões estão certas. As horas são
+estimativas: os 5 minutos por pedido são uma suposição minha, e as premissas completas, com os cenários de 3 e 8
+minutos, estão em [docs/custo.md](docs/custo.md). Mais em
 [resultados/avaliacao_treino.md](resultados/avaliacao_treino.md) e
 [resultados/comparacao_llm.md](resultados/comparacao_llm.md).
 
