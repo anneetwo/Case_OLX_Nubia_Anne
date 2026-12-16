@@ -105,8 +105,18 @@ ele fez a refatoração numa branch separada, com um PR explicando o que mudou e
 O que eu conferi antes de aceitar: o `predicoes.csv`, o `predicoes_detalhado.csv` e a avaliação no treino saíram
 idênticos, byte a byte, e os 53 testes passaram, 8 deles novos, para a memória e para o pipeline.
 
+Conferi a memória com um pedido real da base: "Podem enviar o comprovante da Pioneira Sistemas ME referente a
+junho?" fez a Selma achar 4 pagamentos e perguntar; a resposta "Foi o de 9.783,66" completou o pedido anterior, e
+ela enviou o comprovante certo.
+
 O que eu não aceitei: deixar o framework decidir a ação. O Pydantic AI só lê o texto do pedido. Quem pode receber
 qual comprovante continua nas regras, como antes.
+
+## Erro que peguei conferindo a refatoração
+
+- Na troca de nomes de variável, uma substituição automática transformou `linha.rstrip("\r\n")` em
+  `linha.rstrip("\registro\n")`, o que tiraria letras do fim das linhas dos TXT. Na base do case nenhuma linha
+  terminava com essas letras, por isso os números não mudaram e os testes não pegaram. Corrigi na conferência final.
 
 ## Erros que a rodada real com o Gemini pegou
 

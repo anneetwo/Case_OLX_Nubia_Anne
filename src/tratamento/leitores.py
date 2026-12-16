@@ -223,7 +223,7 @@ def ler_txt(path):
     if usou_latin1:
         qa["txt_latin1"] += 1
 
-    linhas = [linha.rstrip("\registro\n") for linha in text.splitlines() if linha.strip()]
+    linhas = [linha.rstrip("\r\n") for linha in text.splitlines() if linha.strip()]
     if not linhas:
         return []
     primeira = linhas[0]
