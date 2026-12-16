@@ -13,6 +13,7 @@ import pandas as pd
 from .parametros import DIGITOS_CONTA, MAX_LINHAS_RESPOSTA
 from .seguranca import limpar_texto_pedido
 from ..texto import NOME_MES, strip_accents
+from .tipos import Campos, Decisao
 
 O_QUE_FALTA = {"data ou valor": "a data ou o valor", "valor": "o valor", "data": "a data"}
 
@@ -53,7 +54,7 @@ def primeiro_nome(nome):
     return str(nome).split()[0] if nome else ""
 
 
-def rascunho(decisao):
+def rascunho(decisao: Decisao) -> str:
     nome = primeiro_nome(decisao.get("solicitante"))
     oi = f"Oi, {nome}!" if nome else "Oi!"
     acao, motivo = decisao["acao"], decisao.get("motivo")
@@ -71,7 +72,7 @@ def rascunho(decisao):
             "Qualquer coisa, é só me chamar.",
         ]
     elif acao == "pedir_informacao":
-        info = decisao.get("info") or {}
+        info: Campos | dict = decisao.get("info") or {}
         if motivo == "sem_identificacao":
             linhas = [f"{oi} Para eu achar o comprovante, preciso de um pouco mais de informação.",
                       "Você me passa o nome do fornecedor, a data e o valor do pagamento?"]
@@ -83,12 +84,13 @@ def rascunho(decisao):
             else:
                 quem = "esse fornecedor"
             quando = ""
-            if info.get("mes"):
-                quando = f" em {NOME_MES[info['mes']]}"
-            elif info.get("data"):
-                quando = f" em {formatar_data(info['data'])}"
+            mes, data = info.get("mes"), info.get("data")
+            if mes:
+                quando = f" em {NOME_MES[mes]}"
+            elif data:
+                quando = f" em {formatar_data(data)}"
             linhas = [f"{oi} Achei {decisao.get('n_candidatos')} pagamentos para {quem}{quando}.",
-                      f"Você consegue me passar {O_QUE_FALTA.get(decisao.get('falta'), 'a data ou o valor')} do que você precisa? "
+                      f"Você consegue me passar {O_QUE_FALTA.get(decisao.get('falta', ''), 'a data ou o valor')} do que você precisa? "
                       "Assim eu te mando o comprovante certo."]
     else:
         if motivo == "sem_comprovante":

@@ -6,6 +6,7 @@ import re
 from datetime import datetime, timedelta
 
 from ..texto import MESES, strip_accents
+from .tipos import Campos, campos_vazios
 
 RE_VALOR_MIL = re.compile(r"(?:R\$\s*)?(\d+(?:,\d)?)\s*mil\b", re.I)
 RE_VALOR = re.compile(r"(?:R\$\s*)?(\d{1,3}(?:\.\d{3})+,\d{2}|\d+,\d{2})")
@@ -21,12 +22,12 @@ TERMINA = (r"(?=\s*(?:\(|,|\?|!|\.\s|\.$|$| do \d| de \d| de (?:" + MESES_ALT +
 RE_FORN = re.compile(r"(?:do fornecedor|para a|para o|pra|para|da|do)\s+(?!folha\b)([A-ZÀ-Ú][^?!(]*?)" + TERMINA)
 
 
-def extrair(texto, data_pedido):
+def extrair(texto: str, data_pedido) -> Campos:
     """Devolve um dicionário com folha, valor, valor_aprox, data, mes, fornecedor_txt e relativa."""
     texto = " ".join(str(texto).split())
     minusculo = strip_accents(texto).lower()
-    info = {"folha": bool(re.search(r"\bfolha\b", minusculo)), "valor": None, "valor_aprox": None,
-            "data": None, "mes": None, "fornecedor_txt": None, "relativa": None}
+    info: Campos = campos_vazios()
+    info["folha"] = bool(re.search(r"\bfolha\b", minusculo))
 
     achado = RE_VALOR_MIL.search(texto)
     if achado:

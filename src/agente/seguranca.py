@@ -15,6 +15,7 @@ import re
 
 import pandas as pd
 
+from .tipos import Decisao
 from .parametros import AREAS_FOLHA, CC_FOLHA, MAX_NOME, MAX_TEXTO_LLM
 
 
@@ -64,7 +65,7 @@ def pode_receber(area, cc, cc_area):
     return cc_area.get(cc) == area
 
 
-def trava_final(out, cc_area):
+def trava_final(out: Decisao, cc_area: dict[str, str]) -> str | None:
     """Última conferência antes de um envio. Devolve o motivo do bloqueio, ou None se está tudo certo."""
     if out.get("acao") != "enviar":
         return None
