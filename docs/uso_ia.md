@@ -10,14 +10,14 @@
 - **Google Colab**, para rodar os notebooks.
 
 Usei o Claude para fazer as mudanças no código e para rodar os testes. Muitas vezes eu pedia por voz, e ele
-executava, rodava os 45 testes e o processo inteiro e me mostrava os números. Eu não aceitei nenhuma mudança sem
+executava, rodava os testes (45 no começo, 53 depois da refatoração) e o processo inteiro e me mostrava os números. Eu não aceitei nenhuma mudança sem
 ver que os testes passavam e que o resultado no treino continuava em 100%, com 0 envios indevidos.
 
 ## Quanto gastei com IA no exercício
 
 | Ferramenta | Para quê | Gasto |
 |---|---|---|
-| Claude | Revisar o notebook, montar o agente, os testes e a documentação | R$ 0,00 a mais (já estava na minha assinatura) |
+| Claude | Revisar o notebook, montar o agente, os testes e a documentação, e aplicar o feedback dos revisores | R$ 0,00 a mais (já estava na minha assinatura) |
 | API do Gemini | Rede de segurança da Selma e rodada real nos 200 pedidos do treino (cerca de 350 chamadas) | R$ 0,00 (camada gratuita do Google AI Studio) |
 | Google Colab e GitHub | Rodar os notebooks e guardar o código | R$ 0,00 |
 | **Total** | | **R$ 0,00** |
@@ -33,7 +33,7 @@ fica em até uns R$ 43 por mês no pior caso (Gemini em todos os 8.000 pedidos).
 | Etapa | Tempo |
 |---|---|
 | Rodar tudo (ler 175 arquivos, limpar 150 mil registros e responder 8.000 pedidos) | uns 80 segundos |
-| Rodar os 45 testes | uns 65 segundos |
+| Rodar os 53 testes | uns 55 segundos |
 
 O trabalho com IA aconteceu em dois dias, 14 e 15 de dezembro de 2026. A etapa de dados eu já tinha feito antes,
 sozinha.
@@ -46,6 +46,7 @@ sozinha.
 | Animação de antes e depois e piloto ao vivo | 14/12, à noite |
 | Parâmetros num arquivo só, notebooks renumerados e publicação no GitHub | 15/12, de manhã |
 | API do Gemini ligada de verdade e rodada nos 200 pedidos do treino | 15/12, à tarde |
+| Refatoração com o feedback de dois colegas que revisaram o código: Pydantic AI, memória de conversa, pipeline de dados e nomes | 15/12, à tarde |
 
 ## Como foi o trabalho
 
@@ -53,6 +54,8 @@ sozinha.
 2. Pedi ao Claude para revisar essa etapa e comparar com o gabarito de treino.
 3. Depois pedi para ele montar o agente e me explicar cada passo, e fui revisando as decisões.
 4. Antes de aceitar qualquer coisa, rodei os testes e o processo inteiro para conferir os números.
+5. Mostrei o código para dois colegas. Passei o feedback deles para o Claude, pedi a refatoração numa branch
+   separada e só juntei no main depois de ver que o `predicoes.csv` continuava idêntico.
 
 ## O que eu pedi (resumido)
 
@@ -62,6 +65,7 @@ sozinha.
 - "Quero o melhor. Faça e me explique direitinho, passo a passo."
 - "Lembrando que eu tenho Gemini Pro."
 - "Quero que fique mais humano, sem cara de inteligência artificial e sem nenhum erro."
+- "Tenta refatorar em uma branch separada, só pra eu não perder o que já fiz." (sugestão de um revisor que repassei)
 
 ## O que aceitei e o que recusei
 
@@ -78,7 +82,31 @@ sozinha.
 | Colunas do `predicoes.csv` em letra minúscula | Aceitei | A página escreve com maiúscula, mas pede para seguir o CSV de treino, que é minúsculo |
 | Deixar o Gemini ver o pedido inteiro, com e-mail e números | Recusei | Vai só o texto, sem dados de quem pediu e com conta e CPF trocados por marcadores |
 | Confiar só nas regras para não enviar errado | Pedi uma trava a mais | Uma conferência final separada refaz as regras 1, 2 e 4 antes de cada envio. Detalhes em [seguranca.md](seguranca.md) |
+| Usar um framework (Pydantic AI) para o LLM e dar memória à conversa | Aceitei | Veio da revisão dos colegas. Menos código feito na mão, e a segunda mensagem completa a primeira |
+| Deixar o framework decidir a ação de cada pedido | Recusei | Pelo mesmo motivo de antes: a permissão tem que ser previsível |
 | Respostas mais formais, tipo "Segue o comprovante. Qualquer dúvida, estamos à disposição." | Pedi para mudar | Achei com cara de robô. Agora elas soam como um colega do financeiro respondendo |
+
+## A revisão dos colegas e o que mudou
+
+Dois colegas leram o código e me mandaram pontos de melhoria. Eu passei as mensagens e os prints para o Claude, e
+ele fez a refatoração numa branch separada, com um PR explicando o que mudou e o que responder a cada um.
+
+| O que os revisores apontaram | O que foi feito |
+|---|---|
+| Eu "reinventei a roda" chamando a API do Gemini direto, com a biblioteca de requisição | A chamada passou a ser feita pelo Pydantic AI, que valida a resposta num modelo tipado, conta os tokens e deixa trocar de provedor numa linha |
+| Se eu mando dois pedidos seguidos, a segunda resposta não lembra da primeira | Criei a `Conversa` (`src/agente/conversa.py`). Quando a Selma pergunta a data ou o valor, a resposta da pessoa completa o pedido anterior, e o Gemini recebe o histórico da conversa |
+| A classe `Cadastros` era só um "saco de dados", sem comportamento | Virou funções em `src/cadastro.py`. Só ficou como classe o que guarda estado de verdade (o agente, a conversa e o extrator do LLM) |
+| O tratamento de dados deveria ser um pipeline: lê o df, passa para o tratamento A, depois para o B | `consolidar` virou uma sequência de funções pequenas ligadas com `.pipe()` |
+| `descartar_sem_protocolo` não fazia só descarte | O descarte e as métricas de qualidade viraram funções separadas, cada uma com um nome que diz o que faz |
+| Variáveis como `r` são difíceis de ler, e em dicionário é melhor usar `.get()` | Os nomes curtos viraram nomes completos (`linha`, `registro`, `pagamento`, `decisao`), e o `.get()` entrou onde a chave pode faltar |
+| O `src` poderia ser organizado por domínios, sem compartilhar coisas entre eles | `tratamento` e `agente` já eram domínios. O que os dois usavam subiu para a pasta de cima (`src/texto.py` e `src/cadastro.py`) |
+| O revisor não conseguiu rodar porque a base não está no repositório | O README explica de onde vem a base e onde colocar. A base continua fora do Git, porque o case pede para não publicar |
+
+O que eu conferi antes de aceitar: o `predicoes.csv`, o `predicoes_detalhado.csv` e a avaliação no treino saíram
+idênticos, byte a byte, e os 53 testes passaram, 8 deles novos, para a memória e para o pipeline.
+
+O que eu não aceitei: deixar o framework decidir a ação. O Pydantic AI só lê o texto do pedido. Quem pode receber
+qual comprovante continua nas regras, como antes.
 
 ## Erros que a rodada real com o Gemini pegou
 
