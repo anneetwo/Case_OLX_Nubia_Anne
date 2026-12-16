@@ -10,7 +10,7 @@
 - **Google Colab**, para rodar os notebooks.
 
 Usei o Claude para fazer as mudanças no código e para rodar os testes. Muitas vezes eu pedia por voz, e ele
-executava, rodava os testes (45 no começo, 53 depois da refatoração) e o processo inteiro e me mostrava os números. Eu não aceitei nenhuma mudança sem
+executava, rodava os testes (45 no começo, 56 hoje) e o processo inteiro e me mostrava os números. Eu não aceitei nenhuma mudança sem
 ver que os testes passavam e que o resultado no treino continuava em 100%, com 0 envios indevidos.
 
 ## Quanto gastei com IA no exercício
@@ -33,7 +33,7 @@ fica em até uns R$ 43 por mês no pior caso (Gemini em todos os 8.000 pedidos).
 | Etapa | Tempo |
 |---|---|
 | Rodar tudo (ler 175 arquivos, limpar 150 mil registros e responder 8.000 pedidos) | uns 80 segundos |
-| Rodar os 53 testes | uns 55 segundos |
+| Rodar os 56 testes | uns 55 segundos |
 
 O trabalho com IA aconteceu em dois dias, 14 e 15 de dezembro de 2026. A etapa de dados eu já tinha feito antes,
 sozinha.
@@ -108,6 +108,11 @@ idênticos, byte a byte, e os 53 testes passaram, 8 deles novos, para a memória
 Conferi a memória com um pedido real da base: "Podem enviar o comprovante da Pioneira Sistemas ME referente a
 junho?" fez a Selma achar 4 pagamentos e perguntar; a resposta "Foi o de 9.783,66" completou o pedido anterior, e
 ela enviou o comprovante certo.
+
+Depois, numa segunda rodada antes da banca, pedi três ajustes de engenharia: o GitHub passou a rodar os testes e a
+checagem de tipos a cada push (CI), os leitores de arquivo deixaram de usar um contador global e passaram a devolver
+as próprias contagens, e a decisão e os campos do pedido ganharam tipos declarados (`src/agente/tipos.py`).
+As predições continuaram idênticas.
 
 O que eu não aceitei: deixar o framework decidir a ação. O Pydantic AI só lê o texto do pedido. Quem pode receber
 qual comprovante continua nas regras, como antes.

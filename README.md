@@ -1,99 +1,149 @@
 # Selma: o agente de comprovantes do case OLX
 
-Esse é o meu case para a OLX. O problema: as áreas da empresa pedem ao financeiro comprovantes de pagamentos que
-já foram feitos, e os pedidos chegam por planilha, Slack e e-mail, escritos do jeito de cada um. Os comprovantes
-estão espalhados em 175 arquivos (XML, TXT e Excel) que vieram de sistemas diferentes e têm vários erros.
+[![testes](https://github.com/anneetwo/Case_OLX_N-bia_Anne/actions/workflows/testes.yml/badge.svg)](https://github.com/anneetwo/Case_OLX_N-bia_Anne/actions/workflows/testes.yml)
 
-O que eu fiz foi juntar e limpar esses arquivos numa base só e montar a **Selma**, uma agente que lê cada pedido e decide uma
-de três coisas: enviar o comprovante, pedir mais informação ou passar o caso para alguém do financeiro (escalar).
-Ele segue as 6 regras da política de atendimento.
+A Selma é uma agente que atende os pedidos de comprovante de pagamento que chegam ao financeiro. Ela lê o pedido,
+acha o pagamento certo numa base de 147 mil comprovantes e decide entre **enviar**, **pedir mais informação** ou
+**escalar** para uma pessoa, sempre seguindo as 6 regras da política de atendimento.
 
-## Como ficou
+## O problema
 
-- Li 149.947 registros e cheguei a 147.206 pagamentos diferentes.
-- Nos 200 pedidos que vieram com resposta (o treino), o agente acertou a ação e o protocolo em todos. Nenhum
-  comprovante foi enviado para quem não podia receber, que é o erro mais grave da política.
-- Os 8.000 pedidos rodam em mais ou menos 80 segundos, sem gastar nada com API.
-- Nos 7.800 pedidos sem resposta: 3.900 envios, 1.952 escalados e 1.948 pedidos de informação.
+As áreas da empresa pedem ao financeiro comprovantes de pagamentos que já foram feitos. Hoje:
 
-Preciso ser honesta sobre uma coisa: ajustei as regras olhando o treino, então esse 100% é otimista. Escrevi mais
-sobre isso em [resultados/avaliacao_treino.md](resultados/avaliacao_treino.md).
+- os pedidos chegam por três canais (planilha, Slack e e-mail), escritos do jeito de cada pessoa;
+- os comprovantes estão espalhados em 175 arquivos (XML, TXT e Excel), que vieram de sistemas diferentes e têm erros:
+  datas impossíveis, valores negativos, linhas desalinhadas, arquivos quebrados e pagamentos duplicados;
+- nem todo mundo pode ver todo comprovante: a folha de pagamento só vai para RH e Finanças, e cada centro de custo
+  só vai para a área dona dele.
+
+## A solução
+
+```
+175 arquivos ──► tratamento (pipeline) ──► base única de pagamentos
+                                                   │
+pedido (CSV, Slack, e-mail) ──► extração ──► busca do pagamento ──► regras da política ──► resposta rascunho
+                                   │                                       │
+                         Gemini, só se as regras                trava final antes de
+                         não entenderem o texto                 qualquer envio
+```
+
+1. **Tratamento dos dados** (`src/tratamento/`): lê os três formatos, recupera o que dá dos arquivos quebrados e
+   junta tudo numa base só, com um protocolo por pagamento.
+2. **Extração** (`src/agente/extracao.py`): tira do texto o fornecedor, a data ou o mês, o valor e se é folha.
+3. **Decisão** (`src/agente/decisao.py`): acha os pagamentos candidatos e aplica as regras. A decisão é só regra,
+   sem IA, porque quem pode receber o quê precisa ser previsível e auditável.
+4. **Resposta** (`src/agente/resposta.py`): frases prontas, com a conta mascarada (só os 4 últimos dígitos).
+5. **Gemini como rede de segurança** (`src/agente/llm.py`, com Pydantic AI): só lê o texto quando as regras não
+   entendem o pedido. Nunca decide.
+6. **Memória de conversa** (`src/agente/conversa.py`): quando a Selma pergunta a data ou o valor, a resposta da
+   pessoa completa o pedido anterior.
+
+## Resultados
+
+| | |
+|---|---|
+| Registros lidos | 149.947 |
+| Pagamentos únicos depois do tratamento | 147.206 |
+| Acerto no treino (200 pedidos com gabarito), ação e protocolo | 100% |
+| Envios para quem não podia receber | 0 |
+| Pedidos sem gabarito respondidos (`predicoes.csv`) | 7.800: 3.900 envios, 1.952 escalados e 1.948 pedidos de informação |
+| Tempo para rodar tudo | cerca de 60 segundos, sem custo de API |
+| Gemini lendo os 200 pedidos do treino no lugar das regras | 100% de acerto, 0 envios indevidos, cerca de US$ 1,89 por mês para 8.000 pedidos |
+
+Um cuidado: ajustei as regras olhando o treino, então o 100% é otimista. A distribuição das ações nos 8.000 pedidos
+ficou igual à do treino, o que é um bom sinal, mas não prova que todas as decisões estão certas. Mais em
+[resultados/avaliacao_treino.md](resultados/avaliacao_treino.md) e
+[resultados/comparacao_llm.md](resultados/comparacao_llm.md).
 
 ## Como rodar
 
-Precisa de Python 3.10 ou mais novo.
+**1. Baixe o código e instale as dependências** (Python 3.10 ou mais novo):
 
 ```bash
-git clone https://github.com/anneetwo/Case_OLX_N-bia_Anne.git && cd Case_OLX_N-bia_Anne
+git clone https://github.com/anneetwo/Case_OLX_N-bia_Anne.git
+cd Case_OLX_N-bia_Anne
 python -m venv .venv
 source .venv/bin/activate          # no Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### A base de dados
-
-A base do case **não está no repositório**, porque o case pede para não publicar. Ela é o arquivo
-`base_candidato.zip` que vem junto com o enunciado do case. Se você está revisando e não recebeu o arquivo, me peça
-que eu mando por fora (não por um link público).
-
-Com o zip em mãos, descompacte dentro da pasta `dados/`:
+**2. Coloque a base de dados.** A base **não está no repositório**, porque o case pede para não publicar. Ela é o
+arquivo `base_candidato.zip` que vem com o enunciado. Se você está revisando e não recebeu o arquivo, me peça que eu
+mando por fora, não por link público.
 
 ```bash
 unzip base_candidato.zip -d dados/
-ls dados/base_candidato/centros_de_custo.xlsx   # tem que existir
+ls dados/base_candidato/centros_de_custo.xlsx      # tem que existir
 ```
 
-Mais detalhes em [dados/LEIA-ME.md](dados/LEIA-ME.md). Sem a base dá para rodar os testes: só o teste de
-integração, que usa a base real, é pulado.
+Se a base estiver em outro lugar, use `python executar.py --base /caminho/para/base_candidato`.
+
+**3. Rode tudo:**
 
 ```bash
-python executar.py          # limpa os dados, roda o agente e gera resultados/predicoes.csv
-python -m pytest testes     # roda os testes
+python executar.py
+```
+
+Isso limpa os dados, roda a Selma nos 8.000 pedidos e grava em `resultados/` o `predicoes.csv`, o
+`predicoes_detalhado.csv` e a `avaliacao_treino.md`.
+
+**4. Rode os testes:**
+
+```bash
+python -m pytest testes
+```
+
+Sem a base, os testes rodam com dados de exemplo e só os 2 de integração, que precisam da base real, são pulados.
+O GitHub roda os testes e a checagem de tipos (`mypy src`) a cada push.
+
+**5. (Opcional) Ligue o Gemini.** Sem chave, a Selma funciona só com regras, e foi assim que as predições foram
+geradas. Com uma chave gratuita do [Google AI Studio](https://aistudio.google.com/apikey):
+
+```bash
+export GEMINI_API_KEY="sua-chave"        # fica só no ambiente, nunca no código nem no Git
+python executar.py
+python scripts/comparar_llm.py           # compara o Gemini com as regras nos 200 pedidos do treino
 ```
 
 Se preferir o Google Colab, os notebooks da pasta [notebooks/](notebooks/) fazem tudo passo a passo.
 
-### Gemini (rede de segurança)
-
-Sem configurar nada, a Selma funciona só com regras, e foi assim que gerei as predições. Com uma chave do
-[Google AI Studio](https://aistudio.google.com/apikey), o Gemini entra quando as regras não entendem um pedido.
-Rodei de verdade nos 200 pedidos do treino: lendo os pedidos com o Gemini, a Selma acertou 100%, sem nenhum envio
-indevido, a uns US$ 1,89 por mês se ele lesse todos os 8.000 pedidos. Detalhes em
-[resultados/comparacao_llm.md](resultados/comparacao_llm.md).
-
-```bash
-export GEMINI_API_KEY="sua-chave"
-python executar.py
-python scripts/comparar_llm.py     # compara o Gemini com as regras nos 200 pedidos do treino
-```
-
-A chave fica só no ambiente. Ela nunca entra no código nem no Git. A chamada ao Gemini é feita com o
-[Pydantic AI](https://ai.pydantic.dev/), que valida a resposta do modelo e guarda o histórico da conversa.
-
-### Conversa com memória
-
-Quando a Selma pergunta a data ou o valor, a resposta da pessoa completa o pedido anterior:
+### Exemplo: conversa com memória
 
 ```python
 from src.agente.conversa import Conversa
 from src.agente.decisao import Agente
+from src.tratamento.consolidacao import consolidar
 
-agente = Agente(pagamentos, "dados/base_candidato/centros_de_custo.xlsx")   # pagamentos: saída de consolidar()
+pagamentos, _, _ = consolidar("dados/base_candidato")
+agente = Agente(pagamentos, "dados/base_candidato/centros_de_custo.xlsx")
 conversa = Conversa(agente, canal="slack", slack="U123")
+
+# nomes de exemplo
 conversa.enviar("Preciso do comprovante da Vanguarda Tecnologia de março")   # pede a data ou o valor
 conversa.enviar("Foi o de R$ 1.500,00")                                       # agora acha e envia
 ```
+
+## Engenharia
+
+- **Testes:** 56 testes automatizados, cobrindo os leitores, o tratamento, as 6 regras, a memória de conversa, a
+  segurança e um teste de integração na base real. Eles rodam no GitHub Actions a cada push.
+- **Tipos:** a decisão e os campos do pedido têm o formato declarado em `src/agente/tipos.py`, conferido pelo `mypy`.
+- **Tratamento como pipeline:** etapas pequenas encadeadas com `.pipe()`, sem estado global. As métricas de qualidade
+  ficam em funções separadas.
+- **Segurança:** uma trava final refaz as regras 1, 2 e 4 antes de cada envio. O texto que vai para o Gemini não
+  leva nome, e-mail nem número de conta. A chave da API só existe como variável de ambiente.
+- **Parâmetros num lugar só:** tudo o que dá para ajustar sem mexer na lógica está em `src/agente/parametros.py`.
 
 ## Organização das pastas
 
 ```
 dados/              onde a base deve ser colocada (fora do Git)
 src/tratamento/     leitura e limpeza dos comprovantes (pipeline em consolidacao.py)
-src/agente/         leitura dos pedidos, extração, decisão, conversa e resposta (parâmetros em parametros.py)
+src/agente/         pedidos, extração, decisão, conversa, resposta, segurança e tipos
 src/texto.py        funções de texto usadas pelos dois domínios
 src/cadastro.py     leitura de centros_de_custo.xlsx, usada pelos dois domínios
 testes/             testes automatizados
-resultados/         predicoes.csv e a avaliação no treino
+resultados/         predicoes.csv, avaliação no treino e comparação com o Gemini
 docs/               arquitetura, parâmetros, qualidade dos dados, segurança, uso de IA e custo
 notebooks/          notebooks do Colab
 scripts/            comparação entre Gemini e regras, simulação de custo
@@ -102,23 +152,27 @@ executar.py         roda tudo de uma vez
 
 ## Onde está cada entrega
 
-- Decisões de arquitetura e onde entra a pessoa: [docs/arquitetura.md](docs/arquitetura.md)
-- Testes: [testes/](testes/)
-- Relatório de qualidade dos dados: [docs/qualidade_dados.md](docs/qualidade_dados.md)
-- Predições dos 7.800 pedidos: [resultados/predicoes.csv](resultados/predicoes.csv)
-- Uso de IA: [docs/uso_ia.md](docs/uso_ia.md)
-- Parâmetros do agente (o que o case pede e o que está previsto): [docs/parametros.md](docs/parametros.md)
-- Segurança (envio indevido, vazamento, prompt injection e chave da API): [docs/seguranca.md](docs/seguranca.md)
-- Custo e tempo de espera, antes e depois do agente: [docs/custo.md](docs/custo.md)
+| Entrega | Arquivo |
+|---|---|
+| Predições dos 7.800 pedidos | [resultados/predicoes.csv](resultados/predicoes.csv) |
+| Decisões de arquitetura e onde entra a pessoa | [docs/arquitetura.md](docs/arquitetura.md) |
+| Relatório de qualidade dos dados | [docs/qualidade_dados.md](docs/qualidade_dados.md) |
+| Testes | [testes/](testes/) |
+| Uso de IA | [docs/uso_ia.md](docs/uso_ia.md) |
+| Parâmetros (o que o case pede e o que está previsto) | [docs/parametros.md](docs/parametros.md) |
+| Segurança (envio indevido, vazamento, prompt injection e chave da API) | [docs/seguranca.md](docs/seguranca.md) |
+| Custo e tempo de espera, antes e depois da Selma | [docs/custo.md](docs/custo.md) |
 
 O `predicoes.csv` tem as mesmas colunas do CSV de treino: `id_pedido`, `acao`, `protocolo`, `arquivo`,
 `justificativa` e `resposta_rascunho`. Quando a ação é pedir informação e o pedido trouxe o mês, a coluna
 `protocolo` lista os candidatos separados por `|`, como no treino.
 
-## O que ficou de fora
+## Limitações e próximos passos
 
-- Enviar as respostas de verdade pelo Slack ou por e-mail. O agente só deixa o rascunho pronto.
-- Anexar o PDF do comprovante. A base tem os registros, mas não os documentos.
-- Ligar a conversa a um canal de verdade. A memória existe (`Conversa`), mas o `executar.py` processa os pedidos da
-  base um a um, como eles vêm no case.
-- Corrigir sozinho os valores que parecem estar em centavos. Eu só marquei esses casos para alguém revisar.
+- A Selma deixa a resposta pronta, mas não envia pelo Slack ou por e-mail.
+- A base tem os registros dos pagamentos, mas não os PDFs, então o comprovante em si não é anexado.
+- A memória de conversa existe (`Conversa`), mas ainda não está ligada a um canal de verdade. O `executar.py`
+  processa os pedidos da base um a um, como eles vêm no case.
+- Valores que parecem estar em centavos só são marcados para revisão, não corrigidos sozinhos.
+- Próximos passos de engenharia: guardar as datas como data e salvar em Parquet, trocar o `apply` linha a linha do
+  tratamento por um `merge`, e deixar o ano de referência como parâmetro.
