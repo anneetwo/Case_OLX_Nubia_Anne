@@ -2,7 +2,7 @@
 name = "case-olx-selma"
 version = "0.1.0"
 description = "Selma: agente que responde pedidos de comprovante de pagamento (case OLX)"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 
 # ------------------------------------------------------------------ ruff (lint + format)
 # https://docs.astral.sh/ruff/
