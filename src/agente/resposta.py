@@ -34,9 +34,21 @@ def formatar_data(data):
     return pd.to_datetime(data).strftime("%d/%m/%Y")
 
 
+MIN_DIGITOS_CODIGO_BARRAS = 44  # código de barras tem 44 dígitos; linha digitável, 47
+
+
+def eh_codigo_de_barras(conta) -> bool:
+    """Conta que começa com BOL ou tem 44 dígitos ou mais é código de barras (regra 4)."""
+    digitos = re.sub(r"\D", "", str(conta or ""))
+    return (
+        str(conta).upper().startswith("BOL")
+        or len(digitos) >= MIN_DIGITOS_CODIGO_BARRAS
+    )
+
+
 def forma_pagamento(forma, conta):
     forma_sem_acento = strip_accents(str(forma or "")).lower()
-    if "bol" in forma_sem_acento or str(conta).upper().startswith("BOL"):
+    if "bol" in forma_sem_acento or eh_codigo_de_barras(conta):
         return "Boleto"
     if "pix" in forma_sem_acento:
         return "PIX"

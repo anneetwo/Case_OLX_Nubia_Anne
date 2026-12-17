@@ -42,6 +42,7 @@ Todo envio em que o nome do fornecedor foi reconhecido por aproximação sai mar
 |---|---|---|
 | `MAX_TEXTO_LLM` | 1.000 caracteres | Limite do texto do pedido que pode ir para o Gemini |
 | `MAX_NOME` | 80 caracteres | Limite do nome de fornecedor que volta na resposta |
+| `MAX_TURNOS_LLM` | 5 turnos | Turnos da conversa que o LLM revê; troca de assunto descarta o histórico |
 
 ## O que muda sem mexer em código
 

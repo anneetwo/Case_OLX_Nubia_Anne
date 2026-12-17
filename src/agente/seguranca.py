@@ -21,6 +21,15 @@ from .tipos import Decisao
 
 MIN_DIGITOS_DOCUMENTO = 9  # 9 dígitos ou mais seguidos parecem conta, CPF ou CNPJ
 
+# CPF (123.456.789-09 ou só 123.456.789) e CNPJ (12.345.678/0001-90) formatados com pontos.
+# Valor em reais não casa: "1.292.830,71" começa com 1 dígito e "123.456.789,00" tem centavos.
+RE_CPF = re.compile(r"(?<![\d.])\d{3}\.\d{3}\.\d{3}(?:-\d{2})?(?![\d.]|,\d)")
+RE_CNPJ = re.compile(r"(?<![\d.])\d{2}\.\d{3}\.\d{3}/\d{4}")
+
+
+def tem_documento_formatado(texto) -> bool:
+    return bool(RE_CPF.search(texto) or RE_CNPJ.search(texto))
+
 
 def limpar_texto_pedido(s, maximo=MAX_NOME):
     """Deixa só letras, números, espaço e pontuação comum. Corta no tamanho máximo."""
@@ -45,6 +54,8 @@ def preparar_para_llm(texto):
 
 def _eh_valor_ou_data(trecho):
     t = trecho.strip()
+    if tem_documento_formatado(t):
+        return False
     return bool(
         re.fullmatch(r"\d{1,3}(\.\d{3})+", t)
         or re.fullmatch(r"\d{1,2}/\d{1,2}(/\d{2,4})?", t)
@@ -58,7 +69,7 @@ def resposta_segura(texto, protocolo=""):
     for p in str(protocolo or "").split("|"):
         if p.strip():
             t = t.replace(p.strip(), "")
-    if re.search(r"\d{5,}", t):
+    if re.search(r"\d{5,}", t) or tem_documento_formatado(t):
         return False
     for trecho in re.findall(r"\d[\d/\s-]*\d", t):
         if len(re.sub(r"\D", "", trecho)) >= MIN_DIGITOS_DOCUMENTO:

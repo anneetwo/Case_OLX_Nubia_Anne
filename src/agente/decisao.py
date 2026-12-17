@@ -140,15 +140,22 @@ class Agente:
     ) -> tuple[Campos, Origem, list]:
         """Lê a mensagem (regras, e o LLM se precisar) e junta com a memória da conversa.
         Devolve (campos, quem leu, mensagens novas trocadas com o LLM)."""
-        campos, origem, mensagens = self.ler_mensagem(pedido, historico_llm)
+        campos, origem, mensagens = self.ler_mensagem(
+            pedido, historico_llm, campos_anteriores
+        )
         return juntar_com_memoria(campos, campos_anteriores), origem, mensagens
 
-    def ler_mensagem(self, pedido, historico_llm=()) -> tuple[Campos, Origem, list]:
-        """Só a mensagem nova. O LLM entra se as regras não acharam nem fornecedor nem "folha" nela."""
+    def ler_mensagem(
+        self, pedido, historico_llm=(), campos_anteriores: Campos | None = None
+    ) -> tuple[Campos, Origem, list]:
+        """Só a mensagem nova. O LLM entra se as regras não acharam nem fornecedor nem "folha" nela.
+        Se as regras já mostram que a pessoa mudou de assunto, o modelo não vê o histórico antigo."""
         campos = extrair(pedido["texto"], pedido["data_pedido"])
         sempre = self.modo_llm == "sempre"
         if self.llm is None or not precisa_do_llm(campos, sempre):
             return campos, "regras", []
+        if campos_anteriores and mudou_de_assunto(campos, campos_anteriores):
+            historico_llm = ()
         lidos, mensagens = self.llm.extrair(
             pedido["texto"], pedido["data_pedido"], historico=historico_llm
         )
@@ -318,7 +325,8 @@ class Agente:
                 "protocolo": pagamento["protocolo"],
                 "arquivo": pagamento["arquivo"],
                 "pagamento": pagamento,
-                "revisar": precisa_revisar(pagamento, como_achou),
+                "revisar": precisa_revisar(pagamento, como_achou)
+                or apelido_curto(campos, como_achou),
             }
         )
         return {
@@ -398,6 +406,13 @@ def perguntar_entre_varios(candidatos, protocolos, filtros) -> Decisao:
         "justificativa": f"{len(protocolos)} pagamentos possíveis ({criterio}); "
         f"perguntar {falta} (regras 3 e 6).",
     }
+
+
+def apelido_curto(campos: Campos, como_achou) -> bool:
+    """Uma palavra só ("da Tecnologia", "da Vanguarda") pode ser de outro fornecedor que a
+    pessoa não quis dizer: o envio fica previsto, mas uma pessoa confere antes."""
+    nome = norm_text(campos.get("fornecedor_txt"))
+    return como_achou == "apelido" and len(nome.split()) < MIN_PALAVRAS_APELIDO
 
 
 def precisa_revisar(pagamento, como_achou) -> bool:
