@@ -320,6 +320,22 @@ class Agente:
                 **perguntar_entre_varios(candidatos, protocolos, filtros),
             }
         pagamento = candidatos.iloc[0]
+        if pagamento.get("duplicidade_conflitante", False):
+            return {
+                **resultado,
+                "acao": "pedir_informacao",
+                "motivo": "duplicidade_conflitante",
+                "falta": "confirmar valor e data",
+                "protocolo": "",
+                "arquivo": "",
+                "pagamento": None,
+                "revisar": True,
+                "justificativa": (
+                    "Há arquivos com o mesmo protocolo, mas com dados materiais "
+                    "divergentes. A segunda via não foi escolhida automaticamente; "
+                    "é necessária conferência antes de qualquer envio (regra 3)."
+                ),
+            }
         resultado.update(
             {
                 "protocolo": pagamento["protocolo"],
