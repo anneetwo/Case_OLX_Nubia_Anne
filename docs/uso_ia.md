@@ -11,7 +11,7 @@
 - **Google Colab**, para rodar os notebooks.
 
 Usei o Claude para revisar e melhorar o código e para rodar os testes. Muitas vezes eu pedia por voz, e ele
-executava, rodava os testes (45 no começo, 56 hoje) e o processo inteiro e me mostrava os números. Eu não aceitei nenhuma mudança sem
+executava, rodava os testes (45 no começo, 56 em 15/12 e 306 em 17/12) e o processo inteiro e me mostrava os números. Eu não aceitei nenhuma mudança sem
 ver que os testes passavam e que o resultado no treino continuava em 100%, com 0 envios indevidos.
 
 ## Quanto gastei com IA no exercício
@@ -34,7 +34,7 @@ fica em até uns R$ 43 por mês no pior caso (Gemini em todos os 8.000 pedidos).
 | Etapa | Tempo |
 |---|---|
 | Rodar tudo (ler 175 arquivos, limpar 150 mil registros e responder 8.000 pedidos) | uns 80 segundos |
-| Rodar os 56 testes | uns 55 segundos |
+| Rodar os 56 testes (15/12) | uns 55 segundos |
 
 O trabalho com IA aconteceu em dois dias, 14 e 15 de dezembro de 2026. A etapa de dados eu já tinha feito antes,
 sozinha.
@@ -162,3 +162,14 @@ A etapa seguinte acrescentou memória persistente local com SQLite e quatro test
 ## Revisão final da entrega — 17/12/2026
 
 Ferramenta: ChatGPT, para conferir os oito itens do enunciado, executar o projeto com a base fictícia e comparar os arquivos de entrega com os publicados. Pedido principal: finalizar apenas o que o case solicita, sem criar entregas extras. Foram aceitas correções de documentação e verificações de consistência dos IDs, ações, rascunhos e permissões. Não foram alteradas as regras nem usados os gabaritos externos; não foram realizadas chamadas à API do Gemini, de modo que o custo incremental de API foi R$ 0,00. Mantive a distinção entre a acurácia medida no treino e o desempenho ainda desconhecido nos 7.800 pedidos sem gabarito oficial.
+
+## Qualidade de código e auditoria — 17/12/2026
+
+Com o mesmo processo descrito em "Como foi o trabalho", as funções mais complexas foram quebradas em funções pequenas
+(a maior complexidade cognitiva caiu de 40 para 10), o CI passou a conferir ruff, complexipy, cobertura mínima de 95%
+e mypy, e os testes foram de 78 para 306, com 98,7% de cobertura de linhas e ramos. Uma auditoria independente
+refez tudo do zero e apontou 2 pontos de gravidade média e 6 de baixa, todos corrigidos (detalhes em
+[seguranca.md](seguranca.md)). Cada mudança só foi aceita com os testes passando, o treino em 100% e o
+`predicoes.csv` com as mesmas decisões. Não houve chamadas ao Gemini nesta rodada.
+
+Os materiais da apresentação, com o anexo de 17/12 na documentação, estão em [materiais/](../materiais/LEIA-ME.md).

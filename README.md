@@ -200,6 +200,7 @@ testes/             testes automatizados
 resultados/         predicoes.csv, avaliação no treino e comparação com o Gemini
 docs/               arquitetura, parâmetros, qualidade dos dados, segurança, uso de IA e custo
 notebooks/          notebooks do Colab
+materiais/          documentação em PDF, roteiros de fala, explicação dos números, vídeos e telas de homologação
 scripts/            comparação entre Gemini e regras, simulação de custo
 executar.py         roda tudo de uma vez
 ```
@@ -216,6 +217,7 @@ executar.py         roda tudo de uma vez
 | Parâmetros (o que o case pede e o que está previsto) | [docs/parametros.md](docs/parametros.md) |
 | Segurança (envio indevido, vazamento, prompt injection e chave da API) | [docs/seguranca.md](docs/seguranca.md) |
 | Custo e tempo de espera, antes e depois da Selma | [docs/custo.md](docs/custo.md) |
+| Materiais da apresentação: documentação, roteiros de fala, explicação dos números, vídeos, telas e slides | [materiais/](materiais/LEIA-ME.md) |
 
 O `predicoes.csv` tem as mesmas colunas do CSV de treino: `id_pedido`, `acao`, `protocolo`, `arquivo`,
 `justificativa` e `resposta_rascunho`. Quando a ação é pedir informação e o pedido trouxe o mês, a coluna
