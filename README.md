@@ -249,7 +249,7 @@ O `predicoes.csv` tem as mesmas colunas do CSV de treino: `id_pedido`, `acao`, `
 
 ## apresentação para Banca e algumas telas feitas — telas atualizadas
 
-[**Abrir protótipo no Canva**](https://canva.link/g8jwb0ftr3t8wh8)
+[**Abrir apresentação do Canva**](https://canva.link/g8jwb0ftr3t8wh8)
 
 As sete telas atualizadas do fluxo da Selma estão organizadas no pacote complementar `selma_telas_atualizadas.zip`:
 - Mapa do fluxo
