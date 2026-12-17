@@ -61,57 +61,84 @@ minutos, estão em [docs/custo.md](docs/custo.md). Mais em
 [resultados/avaliacao_treino.md](resultados/avaliacao_treino.md) e
 [resultados/comparacao_llm.md](resultados/comparacao_llm.md).
 
-## Como rodar
+## Validação e confiabilidade dos resultados
 
-**1. Baixe o código e instale as dependências** (Python 3.12 (versão testada)):
+Os 200 pedidos com gabarito foram utilizados para ajustar as regras. O acerto de 100% e a ausência de autorizações indevidas nessa avaliação não comprovam o desempenho em novos pedidos.
 
-```bash
-git clone https://github.com/anneetwo/Case_OLX_Nubia_Anne.git
-cd Case_OLX_Nubia_Anne
+A validação independente é uma próxima etapa: selecionar uma amostra dos 7.800 pedidos sem gabarito, definir as respostas esperadas consultando a base original e a política de atendimento, sem consultar as previsões, e comparar ação, protocolo e autorização. Registrar a acurácia, os erros por ação e as autorizações indevidas. Essa etapa ainda não foi realizada.
+
+## Como instalar e executar
+
+### 1. Windows (sem precisar instalar o Git)
+
+1. Instale o [Python 3.12](https://www.python.org/downloads/), marcando **Add Python to PATH**.
+2. Abra o [repositório](https://github.com/anneetwo/Case_OLX_Nubia_Anne), clique em **Code > Download ZIP** e extraia o arquivo.
+3. Abra a pasta que contém `executar.py`. Na barra de endereço do Explorador de Arquivos, digite `cmd` e pressione Enter.
+4. Execute os comandos abaixo, um por vez:
+
+```cmd
+python --version
 python -m venv .venv
-source .venv/bin/activate          # no Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+.venv\Scripts\activate.bat
+python -m pip install -r requirements.txt
 ```
 
-**2. Coloque a base de dados.** A base **não está no repositório**, porque o case pede para não publicar. Ela é o
-arquivo `base_candidato.zip` que vem com o enunciado. Se você está revisando e não recebeu o arquivo, me peça que eu
-mando por fora, não por link público.
+### 2. Preparar a base privada
 
-```bash
-unzip base_candidato.zip -d dados/
-ls dados/base_candidato/centros_de_custo.xlsx      # tem que existir
+Extraia o arquivo `base_candidato.zip` fornecido no desafio dentro da pasta `dados/`. Confirme que existe o arquivo `dados/base_candidato/centros_de_custo.xlsx`. A base não está no GitHub por exigência do desafio. Caso esteja em outro local, utilize a opção `--base` com o caminho correspondente.
+
+### 3. Executar a Selma
+
+No mesmo Prompt de Comando:
+
+```cmd
+set OLX_LLM=nenhum
+python executar.py --saida resultados_revisao
 ```
 
-Se a base estiver em outro lugar, use `python executar.py --base /caminho/para/base_candidato`.
+A execução não precisa de chave de API. Abra a pasta `resultados_revisao` para consultar `predicoes.csv`, `predicoes_detalhado.csv` e `avaliacao_treino.md`. Os CSVs podem ser abertos no Excel. O tempo de execução depende do computador.
 
-**3. Rode tudo:**
+### 4. Google Colab
 
-```bash
+1. Acesse [Google Colab](https://colab.research.google.com/).
+2. Baixe o notebook desejado da pasta [notebooks/](notebooks/).
+3. No Colab, selecione **Arquivo > Fazer upload de notebook** e abra o arquivo baixado.
+4. Siga as instruções do notebook e execute as células em ordem.
+5. Utilize a base privada apenas se houver autorização para processamento nesse ambiente. Baixe os resultados antes de encerrar a sessão.
+
+### 5. Testes e cobertura de código
+
+No Windows, com o ambiente virtual ativo:
+
+```cmd
+python -m pip install -r requirements-dev.txt
+set OLX_LLM=nenhum
+python -m pytest testes -q
+python -m pytest testes -q --cov=src --cov-report=term-missing
+```
+
+A revisão anterior reportou 78 cenários de teste e cobertura de 94,35%. A cobertura indica quanto código foi exercitado, mas não garante, isoladamente, a qualidade da solução. Sem a base privada, os testes de integração que dependem dela são pulados. Os resultados podem variar conforme o ambiente. O comando de cobertura requer `pytest-cov` instalado.
+
+### 6. Gemini (opcional)
+
+Gere uma chave no [Google AI Studio](https://aistudio.google.com/apikey). No Prompt de Comando:
+
+```cmd
+set OLX_LLM=
+set GEMINI_API_KEY=sua-chave
 python executar.py
 ```
 
-Isso limpa os dados, roda a Selma nos 8.000 pedidos e grava em `resultados/` o `predicoes.csv`, o
-`predicoes_detalhado.csv` e a `avaliacao_treino.md`.
+Nunca publique a chave. O Gemini é usado para interpretação, não para autorizar pagamentos. As chamadas estão sujeitas aos limites e custos do provedor.
 
-**4. Rode os testes:**
+### 7. Solução de problemas
 
-```bash
-python -m pytest testes
-```
+- Python não reconhecido: confira a instalação e a opção PATH; reabra o terminal.
+- `executar.py` não encontrado: confira se o terminal está na pasta do projeto.
+- Biblioteca ausente: reinstale as dependências.
+- Base não encontrada: confira a estrutura da pasta `dados/`.
 
-Sem a base, os testes rodam com dados de exemplo e só os 2 de integração, que precisam da base real, são pulados.
-O GitHub roda os testes e a checagem de tipos (`mypy src`) a cada push.
-
-**5. (Opcional) Ligue o Gemini.** Sem chave, a Selma funciona só com regras, e foi assim que as predições foram
-geradas. Com uma chave gratuita do [Google AI Studio](https://aistudio.google.com/apikey):
-
-```bash
-export GEMINI_API_KEY="sua-chave"        # fica só no ambiente, nunca no código nem no Git
-python executar.py
-python scripts/comparar_llm.py           # compara o Gemini com as regras nos 200 pedidos do treino
-```
-
-Se preferir o Google Colab, os notebooks da pasta [notebooks/](notebooks/) fazem tudo passo a passo.
+Este guia revisado ainda não foi integralmente testado em Windows e Colab.
 
 ### Exemplo: conversa com memória
 
