@@ -43,6 +43,6 @@ Nenhum erro no treino.
 | folha_autorizada    |       300 |
 | folha_sem_permissao |       200 |
 
-Envios marcados para alguém conferir antes: 432
+Envios marcados para alguém conferir antes: 436
 
-Um cuidado: ajustei as regras olhando esses 200 pedidos, então o acerto aqui é otimista. A proporção de cada ação nos 8.000 pedidos ficou igual à do treino, o que é um bom sinal, mas não prova que todas as decisões estão certas.
+Um cuidado: ajustei as regras olhando esses 200 pedidos, então o acerto aqui é otimista. A distribuição das ações deve ser comparada ao treino, mas não prova que todas as decisões estão certas.
