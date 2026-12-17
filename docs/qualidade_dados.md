@@ -34,7 +34,7 @@ como `txt_linhas_perdidas`.
 | Valor zerado ou vazio | todas | 1.484 registros | Completo com outra cópia do mesmo protocolo quando existe; 1.450 pagamentos continuam sem valor, mas ficam na base |
 | Valor que parece estar em centavos (`1394026,00` para um fornecedor que costuma receber uns R$ 14 mil) | todas | 325 | Só marquei em `valor_suspeito`, porque pode ser um pagamento grande de verdade |
 | Registro sem protocolo | todas | 900 | Descarto, porque sem protocolo não tenho o que devolver |
-| Mesmo protocolo em vários arquivos | todas | 1.841 | Fico com a 2ª via, como a política manda, e completo o que estiver vazio com as outras cópias. Nenhuma cópia tinha valor ou CNPJ diferente |
+| Mesmo protocolo em vários arquivos | todas | 1.841 | Cópias do mesmo protocolo representam o mesmo pagamento; uso a 2ª via como referência do arquivo e completo campos vazios com outras cópias. Na base analisada, não houve divergência de valor ou CNPJ. O código agora marca qualquer divergência desse tipo e bloqueia o envio para conferência humana |
 | Centro de custo vazio, mal escrito (`CCJUR02`) ou que não existe (`CC-MKT-92`) | todas | 3.056 pagamentos | Arrumo o formato; se mesmo assim não existir, uso o centro de custo padrão do fornecedor |
 | Nome do fornecedor com erro de digitação (`Enenharia`) ou CNPJ sem os zeros da frente | todas | 2.725 nomes diferentes do cadastro | Acho o fornecedor pelo CNPJ, depois pelo nome e depois por nome parecido |
 | Fornecedor que não está no cadastro | todas | 925 pagamentos | Uso o centro de custo que mais aparece para aquele CNPJ |

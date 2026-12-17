@@ -320,6 +320,19 @@ class Agente:
                 **perguntar_entre_varios(candidatos, protocolos, filtros),
             }
         pagamento = candidatos.iloc[0]
+        if bool(pagamento.get("duplicata_conflito", False)):
+            return {
+                **resultado,
+                "protocolo": pagamento["protocolo"],
+                "arquivo": pagamento["arquivo"],
+                "acao": "escalar",
+                "motivo": "duplicata_conflitante",
+                "revisar": True,
+                "justificativa": (
+                    "Cópias do mesmo protocolo apresentam valores ou CNPJs "
+                    "divergentes; envio bloqueado para conferência do financeiro."
+                ),
+            }
         resultado.update(
             {
                 "protocolo": pagamento["protocolo"],

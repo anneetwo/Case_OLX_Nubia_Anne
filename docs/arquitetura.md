@@ -69,9 +69,10 @@ os dois usam (funções de texto e a leitura do cadastro) fica na pasta de cima:
 
 1. Tudo o que é escalado vai para o financeiro: pedido sem comprovante, pessoa de outra área e folha pedida por
    quem não é de RH ou Finanças. É mais ou menos um quarto dos pedidos. Nesses casos, a resposta não mostra nada do pagamento.
-2. Alguns envios saem marcados para alguém conferir antes (coluna `revisar` em `predicoes_detalhado.csv`, 432 de
-   8.000): quando o nome do fornecedor tinha erro de digitação, quando a data foi corrigida e eu não tinha certeza,
-   quando o valor parece estar em centavos ou quando quem leu o pedido foi o Gemini.
+2. Alguns envios saem marcados para alguém conferir antes (coluna `revisar` em `predicoes_detalhado.csv`):
+   quando o nome do fornecedor tinha erro de digitação, quando a data foi corrigida e eu não tinha certeza,
+   quando o valor parece estar em centavos ou quando quem leu o pedido foi o Gemini. Cópias do mesmo protocolo
+   com valor ou CNPJ conflitante não são enviadas: o caso é escalado para o financeiro.
 3. Quando o agente pergunta a data ou o valor, ele não lista as opções, porque ainda não sabe se a pessoa pode vê-las.
 4. Os dados duvidosos não são corrigidos no chute. Ficam marcados para o financeiro olhar na origem.
 

@@ -172,3 +172,20 @@ def test_modo_sempre_usa_so_a_leitura_do_llm(pagamentos, cadastro_xlsx):
     assert (
         d["acao"] == "enviar" and d["protocolo"] == "PAG-2026-000001" and d["revisar"]
     )
+
+
+def test_copia_conflitante_do_mesmo_protocolo_escala(pagamentos, cadastro_xlsx):
+    base = pagamentos.copy()
+    base["duplicata_conflito"] = False
+    base.loc[base.index[0], "duplicata_conflito"] = True
+    agente = Agente(base, cadastro_xlsx)
+    decisao = agente.decidir(
+        pedido(
+            "Preciso do comprovante da Vanguarda Tecnologia Ltda "
+            "(1.500,00) para a prestação de contas."
+        )
+    )
+    assert decisao["acao"] == "escalar"
+    assert decisao["motivo"] == "duplicata_conflitante"
+    assert decisao["revisar"] is True
+    assert "divergentes" in decisao["justificativa"]

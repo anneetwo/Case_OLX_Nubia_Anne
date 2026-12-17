@@ -2,7 +2,7 @@
 
     registros brutos
       -> manter_com_protocolo         tira o que não tem protocolo
-      -> deduplicar                   um protocolo = um pagamento; a 2ª via vence (regra 3)
+      -> deduplicar                   cópias do mesmo protocolo; conflitos ficam bloqueados
       -> corrigir_datas               data ruim vira a data dos protocolos vizinhos
       -> marcar_valores               marca valor ausente ou que parece estar em centavos
       -> resolver_fornecedor_e_cc     fornecedor do cadastro e centro de custo
@@ -51,6 +51,7 @@ COLUNAS = [
     "valor_negativo",
     "valor_ausente",
     "valor_suspeito",
+    "duplicata_conflito",
 ]
 
 
@@ -73,8 +74,14 @@ def separar_sem_protocolo(registros):
 
 
 def deduplicar(registros):
-    """Regra 3 da política: mesmo protocolo = mesmo pagamento; vale a 2ª via.
-    Campo vazio na via que venceu é completado com o que as outras cópias têm."""
+    """Consolida cópias do mesmo protocolo, sem confundir cópia com pagamento distinto.
+
+    A 2ª via é a referência do arquivo. Campos vazios podem ser completados por outra
+    cópia. Se o mesmo protocolo trouxer valores ou CNPJs conflitantes, a divergência
+    fica marcada para bloqueio na decisão; nunca se escolhe silenciosamente um deles.
+    A regra 3 é aplicada depois: protocolos distintos que continuam candidatos geram
+    pedido de informação ao solicitante.
+    """
     ordenados = registros.sort_values(
         by=["protocolo", "via", "arquivo"], ascending=[True, False, True]
     )
@@ -92,6 +99,14 @@ def deduplicar(registros):
     pagamentos["valor_negativo"] = ordenados.groupby("protocolo")[
         "valor_negativo"
     ].any()
+
+    conflitos = ordenados.groupby("protocolo").agg(
+        valores=("valor", lambda serie: serie.dropna().nunique()),
+        cnpjs=("cnpj", lambda serie: serie[serie.ne("")].nunique()),
+    )
+    pagamentos["duplicata_conflito"] = (conflitos["valores"] > 1) | (
+        conflitos["cnpjs"] > 1
+    )
     return pagamentos.reset_index()
 
 

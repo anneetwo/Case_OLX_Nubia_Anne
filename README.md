@@ -65,7 +65,9 @@ minutos, estão em [docs/custo.md](docs/custo.md). Mais em
 
 Os 200 pedidos com gabarito foram utilizados para ajustar as regras. O acerto de 100% e a ausência de autorizações indevidas nessa avaliação não comprovam o desempenho em novos pedidos.
 
-A validação independente é uma próxima etapa: selecionar uma amostra dos 7.800 pedidos sem gabarito, definir as respostas esperadas consultando a base original e a política de atendimento, sem consultar as previsões, e comparar ação, protocolo e autorização. Registrar a acurácia, os erros por ação e as autorizações indevidas. Essa etapa ainda não foi realizada.
+Para não confundir treino com validação, o repositório inclui `scripts/auditoria_independente.py`. Ele seleciona uma amostra estratificada dos 7.800 pedidos sem gabarito e gera dois arquivos separados: um formulário sem as previsões (`auditoria_cega.csv`) e uma chave restrita com as previsões (`chave_restrita.csv`). A pessoa revisora deve consultar a base original e a política, preencher ação e protocolo esperados e só então liberar a chave para comparação. O script calcula acurácia da ação, acurácia completa, matriz de confusão e envios indevidos.
+
+**A auditoria ainda precisa ser executada e adjudicada por uma pessoa.** Até que isso aconteça, não há uma taxa de acerto independente a divulgar. O passo a passo está em [docs/auditoria_independente.md](docs/auditoria_independente.md).
 
 ## Como instalar e executar
 

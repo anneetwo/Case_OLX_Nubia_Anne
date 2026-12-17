@@ -13,7 +13,7 @@ lógica. Abaixo explico cada parâmetro, de onde ele veio e o que acontece se fo
 | Escalar quando não há comprovante ou a pessoa não tem permissão | Avisa que o financeiro vai responder | `decisao.py` |
 | Regra 1: folha só para RH e Finanças | `CC_FOLHA = "CC-RH-02"` e `AREAS_FOLHA = ("RH", "Finanças")` | `parametros.py` |
 | Regra 2: só a área dona do centro de custo recebe | A área dona vem da planilha `centros_de_custo.xlsx`. Sem centro de custo no comprovante, uso o padrão do fornecedor | `decisao.py`, `consolidacao.py` |
-| Regra 3: mais de um pagamento possível, perguntar antes | Junto as vias pelo protocolo. Se sobrar mais de um protocolo, pergunto | `decisao.py` |
+| Regra 3: mais de um pagamento possível, perguntar antes | Cópias do mesmo protocolo são um único pagamento; protocolos distintos que continuam candidatos geram pergunta. Cópias com valor ou CNPJ conflitante são escaladas para conferência, sem envio automático | `consolidacao.py`, `decisao.py` |
 | Regra 4: no máximo os 4 últimos dígitos da conta, sem código de barras | `DIGITOS_CONTA = 4`. Boleto não mostra nada | `parametros.py`, `resposta.py` |
 | Regra 5: sem comprovante, escalar | Nunca aproximo um pagamento que não bate | `decisao.py` |
 | Regra 6: sem informação mínima, perguntar | Pergunto data ou valor | `decisao.py` |
