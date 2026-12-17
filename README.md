@@ -129,7 +129,7 @@ Gere uma chave no [Google AI Studio](https://aistudio.google.com/apikey). No Pro
 ```cmd
 set OLX_LLM=
 set GEMINI_API_KEY=sua-chave
-python executar.py
+python executar.py --saida resultados_gemini
 ```
 
 Nunca publique a chave. O Gemini é usado para interpretação, não para autorizar pagamentos. As chamadas estão sujeitas aos limites e custos do provedor.
@@ -154,9 +154,10 @@ pagamentos, _, _ = consolidar("dados/base_candidato")
 agente = Agente(pagamentos, "dados/base_candidato/centros_de_custo.xlsx")
 conversa = Conversa(agente, canal="slack", slack="U123")
 
-# nomes de exemplo
+# nomes e valores de exemplo: troque "U123" por um id_slack da aba solicitantes
+# de centros_de_custo.xlsx; um solicitante fora do cadastro é escalado
 conversa.enviar("Preciso do comprovante da Vanguarda Tecnologia de março")   # pede a data ou o valor
-conversa.enviar("Foi o de R$ 1.500,00")                                       # agora acha e envia
+conversa.enviar("Foi o de R$ 1.500,00")   # completa o pedido; envia se o pagamento existir, senão escala
 ```
 
 ### Como testar a memória persistente
@@ -164,7 +165,7 @@ conversa.enviar("Foi o de R$ 1.500,00")                                       # 
 Com as dependências de desenvolvimento instaladas, execute:
 
 ```bash
-python -m pytest testes/test_memoria.py -v
+python -m pytest testes/test_memoria.py -v --no-cov
 ```
 
 O teste abre um banco SQLite temporário, pede um comprovante, cria outra instância da Selma e
