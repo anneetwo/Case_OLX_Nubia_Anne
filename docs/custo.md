@@ -48,8 +48,8 @@ agente na base inteira (`resultados/predicoes_detalhado.csv`).
 
 | Tipo de resposta | Pedidos | Hoje | Com o agente |
 |---|---|---|---|
-| Envio direto | 3.568 | 1 dia útil | até 1 hora |
-| Envio com revisão | 432 | 1 dia útil | 5 horas |
+| Envio direto | 3.564 | 1 dia útil | até 1 hora |
+| Envio com revisão | 436 | 1 dia útil | 5 horas |
 | Pede mais informação | 1.998 | 2,2 dias úteis | 4 horas |
 | Escalado | 2.002 | 2 dias úteis | 2 dias úteis |
 
@@ -95,7 +95,7 @@ python scripts/simular_custo.py --salario 6000 --pedidos 10000
 | Horas trabalhadas por mês | 168 | 21 dias úteis de 8 horas |
 | Custo da hora do analista | cerca de R$ 51 | R$ 5.000 × 1,7 ÷ 168 |
 | Pedidos que continuam com uma pessoa | 2.002 escalados | Resultado do agente na base inteira. A política manda escalar esses casos |
-| Envios marcados para revisão | 432, a 1 minuto cada | Resultado do agente (fornecedor aproximado, data corrigida, valor suspeito ou Gemini) |
+| Envios marcados para revisão | 436, a 1 minuto cada | Resultado do agente (fornecedor aproximado, data corrigida, valor suspeito ou Gemini) |
 | Manutenção do agente | 16 horas por mês a R$ 80/h | Estimativa minha: acompanhar os números, ajustar regras e cadastros |
 | API do Gemini | R$ 43 por mês | Pior caso da tabela acima (Flash, preço de 2027, em todos os pedidos) com dólar a R$ 6 |
 | Nuvem | R$ 50 por mês | Máquina pequena rodando de hora em hora |
@@ -109,18 +109,17 @@ Com isso, o agente tem um custo fixo de cerca de R$ 1.373 por mês (manutenção
 |---|---|---|---|---|---|
 | Rápido | 3 | 400 h | 107 h | 293 h (73%) | 1,7 |
 | Médio | 5 | 667 h | 174 h | 493 h (74%) | 2,9 |
-| Lento | 8 | 1.067 h | 274 h | 793 h (74%) | 4,7 |
+| Lento | 8 | 1.067 h | 274 h | 792 h (74%) | 4,7 |
 
-Com o agente, as horas que sobram são dos pedidos escalados e das revisões. Os outros 5.998 pedidos (envios e
-pedidos de mais informação) saem sozinhos em segundos.
+Com o agente, as horas que sobram são dos pedidos escalados e das revisões. Os outros 5.562 pedidos (envios sem revisão e pedidos de mais informação) podem ter o rascunho preparado automaticamente.
 
 ### Dinheiro
 
 | Cenário | Custo na mão por mês | Custo com agente por mês | Economia por mês | Economia por ano | A construção se paga em |
 |---|---|---|---|---|---|
-| Rápido | R$ 20.238 | R$ 6.802 | R$ 13.436 | R$ 161.232 | 14 dias |
-| Médio | R$ 33.730 | R$ 10.178 | R$ 23.552 | R$ 282.620 | 8 dias |
-| Lento | R$ 53.968 | R$ 15.243 | R$ 38.725 | R$ 464.703 | 5 dias |
+| Rápido | R$ 20.238 | R$ 6.805 | R$ 13.433 | R$ 161.192 | 14 dias |
+| Médio | R$ 33.730 | R$ 10.182 | R$ 23.548 | R$ 282.580 | 8 dias |
+| Lento | R$ 53.968 | R$ 15.246 | R$ 38.722 | R$ 464.662 | 5 dias |
 
 ### O que eu tiro disso
 
@@ -141,3 +140,8 @@ pedidos de mais informação) saem sozinhos em segundos.
 3. Usar a API em lote do Gemini quando for reprocessar muita coisa, que custa menos.
 4. Com dados reais, usar a camada paga ou um modelo próprio, porque na gratuita o Google pode usar os dados.
 5. No primeiro mês, acompanhar quantos pedidos caem no Gemini e quantos envios marcados as pessoas alteram, e ajustar a partir disso.
+
+
+## Nota da revisão
+
+A revisão de 16/12/2026 confirmou 2.002 escalados e 436 envios sujeitos à revisão em 8.000 pedidos. As tabelas foram recalculadas com as mesmas premissas de tempo e custo; não representam economia já realizada. Os preços e medições anteriores da API são históricos e não foram revalidados nesta rodada.
