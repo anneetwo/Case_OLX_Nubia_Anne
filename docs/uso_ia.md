@@ -11,7 +11,7 @@
 - **Google Colab**, para rodar os notebooks.
 
 Usei o Claude para revisar e melhorar o código e para rodar os testes. Muitas vezes eu pedia por voz, e ele
-executava, rodava os testes (45 no começo, 56 hoje) e o processo inteiro e me mostrava os números. Eu não aceitei nenhuma mudança sem
+executava, rodava os testes (45 no começo e 56 naquela versão) e o processo inteiro e me mostrava os números. Eu não aceitei nenhuma mudança sem
 ver que os testes passavam e que o resultado no treino continuava em 100%, com 0 envios indevidos.
 
 ## Quanto gastei com IA no exercício
@@ -158,3 +158,11 @@ qual comprovante continua nas regras, como antes.
 Uso de IA generativa (ChatGPT) como suporte à revisão estática, refatoração de funções, elaboração de testes de regressão, configuração do Ruff, validação de tipos e atualização da documentação. A base do desafio foi utilizada localmente para executar os testes de integração e regenerar as predições, sem alterar o gabarito nem publicar a base. A revisão passou nos 74 testes e manteve 100% de acerto nos 200 pedidos de treino, sem envios indevidos nesse conjunto. Não foram realizadas chamadas reais ao Gemini nesta rodada.
 
 A etapa seguinte acrescentou memória persistente local com SQLite e quatro testes de regressão de memória. A validação anterior dessa versão registrou 78 testes aprovados e 94,35% de cobertura de linhas em `src`. Esses números medem cobertura de código, não garantem a qualidade de todos os resultados nem representam desempenho em produção.
+
+
+## Atualização posterior — 17/12/2026
+
+Na revisão seguinte, a suíte foi ampliada para 306 testes automatizados. Os números históricos acima
+descrevem rodadas anteriores e não devem ser interpretados como medidas da versão atual. A avaliação
+de 100% continua restrita aos 200 pedidos de treino utilizados durante o desenvolvimento; ainda não
+existe validação independente dos 7.800 pedidos sem gabarito.
