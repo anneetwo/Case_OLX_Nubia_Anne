@@ -1,11 +1,14 @@
 # Custo e tempo
 
-## Quanto gastei no exercício
+Esta documentação separa três coisas: o gasto efetivo no exercício, as estimativas de infraestrutura/API para produção e a simulação de esforço operacional. **Economias e tempos projetados são estimativas baseadas nas premissas abaixo, não resultados já medidos em produção.**
+
+
+## 1. Gasto efetivo no exercício
 
 Nada com API. As predições foram geradas só com regras. A rodada real com o Gemini nos 200 pedidos do treino
 (cerca de 350 chamadas, contando as refeitas) usou a camada gratuita do Google AI Studio. O Claude, que usei como assistente, já estava na minha assinatura, e o Colab e o GitHub são gratuitos.
 
-## Quanto custaria em produção
+## 2. Estimativa de custo em produção
 
 Os 8.000 pedidos da base são de 2 a 27 de novembro de 2026, então considerei 8.000 pedidos por mês.
 
@@ -26,7 +29,7 @@ Mesmo no pior caso, fica abaixo de R$ 50 por mês, contando o dólar a R$ 6 (uns
 R$ 43, a estimativa que eu tinha feito antes da rodada real, porque ela fica um pouco acima do medido. O gasto com IA é muito pequeno perto do
 tempo que as pessoas gastam hoje.
 
-## Quanto tempo quem pede espera, antes e depois
+## 3. Tempo de espera de quem solicita
 
 Esta é a parte que mais muda para quem está do outro lado. Pensei em alguém de Marketing, de Tech ou de qualquer
 outra área que precisa de um comprovante: hoje a pessoa manda o pedido e espera alguém do financeiro ter tempo
@@ -74,7 +77,7 @@ quase 6 horas só por causa dos escalados, que continuam com uma pessoa de prop�
 O "0%" de hoje vem da premissa de 1 dia útil de fila. Se o financeiro hoje responde mais rápido que isso, dá para
 trocar o valor no topo do `scripts/simular_custo.py` e rodar de novo.
 
-## Na mão ou com o agente: tempo e dinheiro
+## 4. Comparação do trabalho manual com o agente
 
 Fiz uma simulação simples para comparar o processo de hoje, em que alguém do financeiro atende cada pedido, com o
 processo usando o agente. Dá para refazer as contas com outras premissas:
@@ -133,7 +136,7 @@ Com o agente, as horas que sobram são dos pedidos escalados e das revisões. Os
 - Os números são estimativas. O jeito certo de confirmar é medir por umas semanas quanto tempo o time leva hoje
   por pedido e rodar o script com esse valor.
 
-## Como deixar mais barato em produção
+## 5. Possíveis otimizações em produção
 
 1. Continuar usando regras primeiro e o Gemini só quando precisar.
 2. Guardar a resposta do Gemini para textos repetidos, para não perguntar duas vezes.
