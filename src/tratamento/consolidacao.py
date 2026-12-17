@@ -104,8 +104,8 @@ def deduplicar(registros):
         valores=("valor", lambda serie: serie.dropna().nunique()),
         cnpjs=("cnpj", lambda serie: serie[serie.ne("")].nunique()),
     )
-    pagamentos["duplicata_conflito"] = (
-        (conflitos["valores"] > 1) | (conflitos["cnpjs"] > 1)
+    pagamentos["duplicata_conflito"] = (conflitos["valores"] > 1) | (
+        conflitos["cnpjs"] > 1
     )
     return pagamentos.reset_index()
 
