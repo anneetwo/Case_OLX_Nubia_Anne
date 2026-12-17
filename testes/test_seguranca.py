@@ -92,7 +92,7 @@ def test_trava_final_bloqueia_envio_para_area_errada(pagamentos):
 def test_trava_final_e_usada_pelo_agente(pagamentos, cadastro_xlsx, monkeypatch):
     # Simula um bug na regra 2: o agente acharia que todo mundo é dono de tudo.
     ag = Agente(pagamentos, cadastro_xlsx)
-    ag.cc_area = {k: "Marketing" for k in ag.cc_area}
+    ag.cc_area = dict.fromkeys(ag.cc_area, "Marketing")
     import src.agente.decisao as dec
 
     monkeypatch.setattr(

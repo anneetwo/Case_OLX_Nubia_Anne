@@ -139,13 +139,44 @@ def normalizar_cc(cc_bruto, ccs_validos):
     return ""
 
 
+def fornecedores_parecidos(nomes, por_nome, corte=0.88):
+    """Nome digitado -> fornecedor do cadastro com nome parecido (ou None).
+    Calcula uma vez por nome."""
+    nomes_do_cadastro = list(por_nome)
+    parecidos = {}
+    for nome in set(nomes) - set(por_nome) - {""}:
+        achado = get_close_matches(nome, nomes_do_cadastro, n=1, cutoff=corte)
+        parecidos[nome] = por_nome[achado[0]] if achado else None
+    return parecidos
+
+
+def centro_de_custo(cc_do_comprovante, fornecedor, achado_exato, cc_mais_comum):
+    """(CC, de onde veio): comprovante > CC padrão do fornecedor > CC mais frequente
+    daquele CNPJ. A origem é usada pela trava de segurança para não enviar com CC
+    adivinhado."""
+    if cc_do_comprovante:
+        return cc_do_comprovante, "comprovante"
+    if fornecedor:
+        return fornecedor[2], "cadastro" if achado_exato else "cadastro_aproximado"
+    return cc_mais_comum, "frequencia" if cc_mais_comum else "desconhecido"
+
+
+def cc_mais_comum_por_cnpj(pagamentos):
+    tem_cc = (pagamentos["cc_norm"] != "") & (pagamentos["_chave_cnpj"] != "")
+    return (
+        pagamentos[tem_cc]
+        .groupby("_chave_cnpj")["cc_norm"]
+        .agg(lambda ccs: ccs.mode().iloc[0])
+        .to_dict()
+    )
+
+
 def resolver_fornecedor_e_cc(pagamentos, planilhas):
-    """Acha o fornecedor no cadastro (por CNPJ, nome exato ou nome parecido) e decide o centro de custo:
-    CC do comprovante > CC padrão do fornecedor > CC mais frequente daquele CNPJ."""
+    """Acha o fornecedor no cadastro (por CNPJ, nome exato ou nome parecido) e decide
+    o centro de custo (ver `centro_de_custo`)."""
     area_por_cc = cadastro.area_por_centro_de_custo(planilhas["centros_de_custo"])
     por_cnpj = cadastro.fornecedores_por_cnpj(planilhas["fornecedores"])
     por_nome = cadastro.fornecedores_por_nome(planilhas["fornecedores"])
-    nomes_do_cadastro = list(por_nome)
     ccs_validos = set(area_por_cc)
 
     pagamentos = pagamentos.copy()
@@ -155,57 +186,28 @@ def resolver_fornecedor_e_cc(pagamentos, planilhas):
     pagamentos["_chave_cnpj"] = pagamentos["cnpj"].apply(
         lambda cnpj: norm_cnpj(cnpj).lstrip("0")
     )
-    com_cc = pagamentos[
-        (pagamentos["cc_norm"] != "") & (pagamentos["_chave_cnpj"] != "")
-    ]
-    cc_mais_comum = (
-        com_cc.groupby("_chave_cnpj")["cc_norm"]
-        .agg(lambda ccs: ccs.mode().iloc[0])
-        .to_dict()
+    pagamentos["_nome"] = pagamentos["favorecido"].fillna("").astype(str).str.strip()
+    cc_mais_comum = cc_mais_comum_por_cnpj(pagamentos)
+    fora_do_cadastro = ~pagamentos["_chave_cnpj"].isin(list(por_cnpj))
+    parecidos = fornecedores_parecidos(
+        pagamentos.loc[fora_do_cadastro, "_nome"].map(norm_text), por_nome
     )
-    parecidos = {}  # nome digitado -> fornecedor do cadastro (evita repetir a busca)
-
-    def achar_no_cadastro(chave_cnpj, nome):
-        if chave_cnpj in por_cnpj:
-            return por_cnpj[chave_cnpj]
-        if nome in por_nome:
-            return por_nome[nome]
-        if not nome:
-            return None
-        if nome not in parecidos:
-            achado = get_close_matches(nome, nomes_do_cadastro, n=1, cutoff=0.88)
-            parecidos[nome] = por_nome.get(achado[0]) if achado else None
-        return parecidos[nome]
 
     def resolver_linha(linha):
-        favorecido = str(linha["favorecido"] or "").strip()
-        fornecedor = achar_no_cadastro(linha["_chave_cnpj"], norm_text(favorecido))
-        if linha["cc_norm"]:
-            cc = linha["cc_norm"]
-            origem = "comprovante"
-        elif fornecedor:
-            cc = fornecedor[2]
-            origem = (
-                "cadastro"
-                if (
-                    linha["_chave_cnpj"] in por_cnpj
-                    or norm_text(favorecido) in por_nome
-                )
-                else "cadastro_aproximado"
-            )
-        else:
-            cc = cc_mais_comum.get(linha["_chave_cnpj"], "")
-            origem = "frequencia" if cc else "desconhecido"
+        nome, chave = norm_text(linha["_nome"]), linha["_chave_cnpj"]
+        exato = por_cnpj.get(chave) or por_nome.get(nome)
+        fornecedor = exato or parecidos.get(nome)
+        cc, origem = centro_de_custo(
+            linha["cc_norm"], fornecedor, bool(exato), cc_mais_comum.get(chave, "")
+        )
         razao_social, cnpj = (
-            (fornecedor[0], fornecedor[1])
-            if fornecedor
-            else (favorecido, norm_cnpj(linha["cnpj"]))
+            fornecedor[:2] if fornecedor else (linha["_nome"], norm_cnpj(linha["cnpj"]))
         )
         return pd.Series([cc, origem, cnpj, razao_social, norm_text(razao_social)])
 
     novas = ["cc_resolvido", "cc_origem", "cnpj_canonico", "fav_canonico", "fav_norm"]
     pagamentos[novas] = pagamentos.apply(resolver_linha, axis=1)
-    return pagamentos.drop(columns="_chave_cnpj")
+    return pagamentos.drop(columns=["_chave_cnpj", "_nome"])
 
 
 def marcar_datas_suspeitas(pagamentos, ano=ANO):

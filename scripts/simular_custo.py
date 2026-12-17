@@ -19,7 +19,7 @@ MIN_REVISAO = 1.0  # minutos para conferir um envio marcado
 # Pessoa do financeiro (analista financeiro pleno)
 SALARIO = 5000.0  # R$/mês, média do Glassdoor citada pela Toexceed (out/2026)
 FATOR_ENCARGOS = 1.7  # salário + encargos CLT + benefícios (Lucro Presumido/Real)
-HORAS_MES = 168  # 21 dias úteis × 8 h
+HORAS_MES = 168  # 21 dias úteis x 8 h
 
 # Quanto tempo leva um pedido feito na mão, em três cenários
 CENARIOS = {"rápido": 3.0, "médio": 5.0, "lento": 8.0}
@@ -38,6 +38,7 @@ RESPOSTA_SOLICITANTE = 2.0  # quanto quem pediu demora para responder uma pergun
 CICLO_AGENTE = 1.0  # o agente roda de hora em hora
 REVISAO_HUMANA = 4.0  # envio marcado para revisão: alguém confere no mesmo dia
 DETALHADO = "resultados/predicoes_detalhado.csv"
+HORAS_DIA_UTIL = 8
 
 # Construção (custo único)
 HORAS_CONSTRUCAO = 80
@@ -102,8 +103,8 @@ def simular_espera(caminho=DETALHADO):
     d["depois"] = [
         espera_horas(a, r, True) for a, r in zip(d["acao"], d["revisar"], strict=True)
     ]
-    d["mesmo_dia_antes"] = d["antes"] < 8
-    d["mesmo_dia_depois"] = d["depois"] < 8
+    d["mesmo_dia_antes"] = d["antes"] < HORAS_DIA_UTIL
+    d["mesmo_dia_depois"] = d["depois"] < HORAS_DIA_UTIL
     por_area = d.groupby("area")[
         ["antes", "depois", "mesmo_dia_antes", "mesmo_dia_depois"]
     ].mean()
@@ -118,11 +119,11 @@ def simular_espera(caminho=DETALHADO):
 
 
 def tempo_legivel(h):
-    if h < 8:
+    if h < HORAS_DIA_UTIL:
         return f"{decimal(h)} h".replace(",0 h", " h")
-    return f"{decimal(h / 8)} dias úteis".replace(",0 dias", " dias").replace(
-        "1 dias úteis", "1 dia útil"
-    )
+    return f"{decimal(h / HORAS_DIA_UTIL)} dias úteis".replace(
+        ",0 dias", " dias"
+    ).replace("1 dias úteis", "1 dia útil")
 
 
 def reais(v):
@@ -143,7 +144,7 @@ def prazo(meses):
     return f"{decimal(meses)} meses"
 
 
-def main():
+def ler_premissas():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--pedidos", type=int, default=PEDIDOS_MES)
     p.add_argument("--salario", type=float, default=SALARIO)
@@ -156,68 +157,76 @@ def main():
     p.add_argument("--dolar", type=float, default=DOLAR)
     p.add_argument("--infra", type=float, default=INFRA)
     p.add_argument("--construcao", type=float, default=HORAS_CONSTRUCAO)
-    a = p.parse_args()
+    return p.parse_args()
 
-    custo_hora, fixo, esc, rev, linhas = simular(a)
+
+def imprimir_custos(a, custo_hora, fixo, esc, rev, linhas):
     print(
         f"Custo da hora do analista: {reais(custo_hora)} "
-        f"({reais(a.salario)} × {decimal(a.fator)} ÷ {a.horas_mes:.0f} h)"
+        f"({reais(a.salario)} x {decimal(a.fator)} ÷ {a.horas_mes:.0f} h)"
     )
     print(
         f"Custo fixo do agente por mês: {reais(fixo)} "
         f"(manutenção {reais(a.manutencao * a.custo_dev)} + API {reais(a.api_usd * a.dolar)} + nuvem {reais(a.infra)})"
     )
     print(f"Pedidos: {a.pedidos} por mês, {esc} escalados, {rev} revisões\n")
-
     print(
         "| Cenário | Min. por pedido | Horas na mão | Horas com agente | Horas economizadas | Pessoas liberadas |"
     )
     print("|---|---|---|---|---|---|")
-    for l in linhas:
+    for c in linhas:
         print(
-            f"| {l['cenario']} | {l['minutos']:.0f} | {horas(l['h_manual'])} | {horas(l['h_agente'])} | "
-            f"{horas(l['h_economia'])} ({l['h_economia'] / l['h_manual']:.0%}) | {decimal(l['pessoas'])} |"
+            f"| {c['cenario']} | {c['minutos']:.0f} | {horas(c['h_manual'])} | {horas(c['h_agente'])} | "
+            f"{horas(c['h_economia'])} ({c['h_economia'] / c['h_manual']:.0%}) | {decimal(c['pessoas'])} |"
         )
     print()
     print(
         "| Cenário | Custo na mão / mês | Custo com agente / mês | Economia / mês | Economia / ano | Construção se paga em |"
     )
     print("|---|---|---|---|---|---|")
-    for l in linhas:
+    for c in linhas:
         print(
-            f"| {l['cenario']} | {reais(l['r_manual'])} | {reais(l['r_agente'])} | {reais(l['r_economia'])} | "
-            f"{reais(l['r_economia'] * 12)} | {prazo(l['payback_meses'])} |"
+            f"| {c['cenario']} | {reais(c['r_manual'])} | {reais(c['r_agente'])} | {reais(c['r_economia'])} | "
+            f"{reais(c['r_economia'] * 12)} | {prazo(c['payback_meses'])} |"
         )
 
-    try:
-        por_area, total, por_acao = simular_espera()
-    except FileNotFoundError:
-        print(
-            f"\n(Para a parte de espera, rode antes o executar.py para gerar {DETALHADO}.)"
-        )
-        return
+
+def imprimir_espera(por_area, total, por_acao):
     print("\nEspera de quem pede, por tipo de resposta (horas úteis)\n")
     print("| Tipo de resposta | Pedidos | Hoje | Com agente |")
     print("|---|---|---|---|")
-    for tipo, l in por_acao.iterrows():
+    for tipo, t in por_acao.iterrows():
         print(
-            f"| {tipo} | {int(l[('antes', 'size')])} | {tempo_legivel(l[('antes', 'mean')])} | "
-            f"{tempo_legivel(l[('depois', 'mean')])} |"
+            f"| {tipo} | {int(t[('antes', 'size')])} | {tempo_legivel(t[('antes', 'mean')])} | "
+            f"{tempo_legivel(t[('depois', 'mean')])} |"
         )
     print("\nEspera média por área de quem pede\n")
     print(
         "| Área | Pedidos | Hoje | Com agente | Respondidos em menos de 1 dia útil, hoje | Com agente |"
     )
     print("|---|---|---|---|---|---|")
-    for area, l in por_area.iterrows():
+    for area, t in por_area.iterrows():
         print(
-            f"| {area} | {int(l['pedidos'])} | {tempo_legivel(l['antes'])} | {tempo_legivel(l['depois'])} | "
-            f"{l['mesmo_dia_antes']:.0%} | {l['mesmo_dia_depois']:.0%} |"
+            f"| {area} | {int(t['pedidos'])} | {tempo_legivel(t['antes'])} | {tempo_legivel(t['depois'])} | "
+            f"{t['mesmo_dia_antes']:.0%} | {t['mesmo_dia_depois']:.0%} |"
         )
     print(
         f"| Todas | {int(por_area['pedidos'].sum())} | {tempo_legivel(total['antes'])} | {tempo_legivel(total['depois'])} | "
         f"{total['mesmo_dia_antes']:.0%} | {total['mesmo_dia_depois']:.0%} |"
     )
+
+
+def main():
+    premissas = ler_premissas()
+    imprimir_custos(premissas, *simular(premissas))
+    try:
+        espera = simular_espera()
+    except FileNotFoundError:
+        print(
+            f"\n(Para a parte de espera, rode antes o executar.py para gerar {DETALHADO}.)"
+        )
+        return
+    imprimir_espera(*espera)
 
 
 if __name__ == "__main__":

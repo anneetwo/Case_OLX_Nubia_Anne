@@ -46,10 +46,13 @@ def extrair(texto: str, data_pedido) -> Campos:
     info.update(extrair_data(minusculo, data_pedido))
 
     if not info["folha"]:
-        achado = RE_FORN.search(texto)
-        if achado:
-            info["fornecedor_txt"] = achado.group(1).strip().rstrip(".")
+        info["fornecedor_txt"] = extrair_fornecedor(texto)
     return info
+
+
+def extrair_fornecedor(texto: str) -> str | None:
+    achado = RE_FORN.search(texto)
+    return achado.group(1).strip().rstrip(".") if achado else None
 
 
 class CamposValor(TypedDict, total=False):
@@ -80,34 +83,66 @@ def extrair_valor(texto: str) -> CamposValor:
     return {"valor_aprox": valor} if mil else {"valor": valor}
 
 
+def _data_ou_invalida(data: date | None) -> CamposData:
+    """Data explícita que não existe (31/02) vira `data_invalida`, nunca ausência."""
+    return {"data": data} if data else {"data_invalida": True}
+
+
+def _de_iso(m, ano_ref) -> CamposData:  # 2026-03-10
+    return _data_ou_invalida(_data(int(m[1]), int(m[2]), int(m[3])))
+
+
+def _de_dia_de_mes(m, ano_ref) -> CamposData:  # 10 de março (de 2026)
+    return _data_ou_invalida(_data(int(m[3] or ano_ref), MESES[m[2]], int(m[1])))
+
+
+def _de_mes_ano(m, ano_ref) -> CamposData:  # 03/2026
+    mes = int(m[1])
+    return (
+        {"mes": mes, "ano": int(m[2])}
+        if mes in range(1, 13)
+        else {"data_invalida": True}
+    )
+
+
+def _ano(texto, ano_ref) -> int:
+    """'26' -> 2026; '2026' -> 2026; sem ano -> ano do pedido."""
+    if not texto:
+        return ano_ref
+    return int(texto) + (2000 if len(texto) == 2 else 0)  # noqa: PLR2004 (ano com 2 dígitos)
+
+
+def _de_dia_mes_ano(m, ano_ref) -> CamposData:  # 10/03, 10/03/26, 10/03/2026
+    return _data_ou_invalida(_data(_ano(m[3], ano_ref), int(m[2]), int(m[1])))
+
+
+def _de_mes(m, ano_ref) -> CamposData:  # de março (de 2026)
+    return {"mes": MESES[m[1]], "ano": int(m[2] or ano_ref)}
+
+
+# A ordem importa: o primeiro formato que aparece no texto decide.
+FORMATOS_DE_DATA = (
+    (RE_ISO, _de_iso),
+    (RE_D_DE_MES, _de_dia_de_mes),
+    (RE_MES_ANO, _de_mes_ano),
+    (RE_DMA, _de_dia_mes_ano),
+    (RE_MES, _de_mes),
+)
+
+
 def extrair_data(texto: str, data_pedido) -> CamposData:
     """Datas sem ano usam o ano do pedido; data explícita inválida nunca vira ausência."""
-    ano_ref = data_pedido.year
     if re.search(r"\bontem\b", texto):
         anterior = data_pedido - timedelta(days=1)
         return {
             "data": date(anterior.year, anterior.month, anterior.day),
             "relativa": "ontem",
         }
-    if m := RE_ISO.search(texto):
-        data = _data(int(m[1]), int(m[2]), int(m[3]))
-    elif m := RE_D_DE_MES.search(texto):
-        data = _data(int(m[3] or ano_ref), MESES[m[2]], int(m[1]))
-    elif m := RE_MES_ANO.search(texto):
-        mes = int(m[1])
-        return (
-            {"mes": mes, "ano": int(m[2])}
-            if 1 <= mes <= 12
-            else {"data_invalida": True}
-        )
-    elif m := RE_DMA.search(texto):
-        ano = int(m[3]) + (2000 if len(m[3]) == 2 else 0) if m[3] else ano_ref
-        data = _data(ano, int(m[2]), int(m[1]))
-    elif m := RE_MES.search(texto):
-        return {"mes": MESES[m[1]], "ano": int(m[2] or ano_ref)}
-    else:
-        return {}
-    return {"data": data} if data else {"data_invalida": True}
+    for formato, ler in FORMATOS_DE_DATA:
+        achado = formato.search(texto)
+        if achado:
+            return ler(achado, data_pedido.year)
+    return {}
 
 
 def _data(ano: int, mes: int, dia: int) -> date | None:

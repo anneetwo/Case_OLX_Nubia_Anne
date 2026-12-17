@@ -54,10 +54,11 @@ def ler_texto(path):
         return raw.decode("latin-1", errors="replace"), True
 
 
-def novo_registro(
+def novo_registro(  # noqa: PLR0913, PLR0917 (os 10 campos do comprovante)
     protocolo, data, valor, favorecido, cnpj, cc, forma, conta, via, arquivo
 ):
-    # valor negativo: guardo o valor absoluto e marco, em vez de perder o pagamento
+    """Um registro com as mesmas chaves para os 3 formatos. São os 10 campos do comprovante, por isso
+    a função tem 10 argumentos. Valor negativo: guardo o valor absoluto e marco, em vez de perder o pagamento."""
     bruto = valor_com_sinal(valor)
     negativo = bruto is not None and bruto < 0
     return {
@@ -80,14 +81,26 @@ def eh_linha_total(primeiro_campo):
     return str(primeiro_campo or "").strip().upper() == "TOTAL"
 
 
+def conta_ou_boleto(banco, agencia, conta, codigo_barras):
+    """'banco/agência/conta' quando há conta de destino; 'BOL:<código>' quando é boleto."""
+    if conta is not None:
+        return f"{banco}/{agencia}/{conta}"
+    return f"BOL:{codigo_barras.strip()}" if codigo_barras else ""
+
+
+# ---------------------------------------------------------------- XML
+
+
 def registro_xml_v1(elem, fname):
     fav_el = elem.find("favorecido")
     cd = elem.find("contaDestino")
-    cb = elem.findtext("codigoBarras")
-    if cd is not None:
-        conta = f"{cd.attrib.get('banco', '')}/{cd.attrib.get('agencia', '')}/{cd.attrib.get('conta', '')}"
-    else:
-        conta = f"BOL:{cb.strip()}" if cb else ""
+    atributos = cd.attrib if cd is not None else {}
+    conta = conta_ou_boleto(
+        atributos.get("banco", ""),
+        atributos.get("agencia", ""),
+        atributos.get("conta", "") if cd is not None else None,
+        elem.findtext("codigoBarras"),
+    )
     return novo_registro(
         elem.findtext("protocolo"),
         elem.findtext("dataPagamento"),
@@ -105,11 +118,13 @@ def registro_xml_v1(elem, fname):
 def registro_xml_v2(elem, fname):
     fav_el = elem.find("Fav")
     cd = elem.find("Conta")
-    cb = elem.findtext("CodBarras")
-    if cd is not None:
-        conta = f"{cd.attrib.get('b', '')}/{cd.attrib.get('a', '')}/{cd.attrib.get('c', '')}"
-    else:
-        conta = f"BOL:{cb.strip()}" if cb else ""
+    atributos = cd.attrib if cd is not None else {}
+    conta = conta_ou_boleto(
+        atributos.get("b", ""),
+        atributos.get("a", ""),
+        atributos.get("c", "") if cd is not None else None,
+        elem.findtext("CodBarras"),
+    )
     return novo_registro(
         elem.attrib.get("protocolo", ""),
         elem.attrib.get("data", ""),
@@ -124,75 +139,93 @@ def registro_xml_v2(elem, fname):
     )
 
 
+FLAGS_XML = re.DOTALL | re.IGNORECASE
+
+
+def atributos(texto):
+    """'banco="001" agencia="8932"' -> {'banco': '001', 'agencia': '8932'}"""
+    return dict(re.findall(r'(\w+)=["\']([^"\']*)["\']', texto))
+
+
+def conteudo_da_tag(bloco, tag):
+    """Texto entre <tag ...> e </tag>, ou '' se a tag não existe."""
+    achado = re.search(rf"<{tag}\b[^>]*>(.*?)</{tag}>", bloco, flags=FLAGS_XML)
+    return achado.group(1).strip() if achado else ""
+
+
+def conta_por_regex(bloco, tag_conta, chaves, tag_codigo_barras):
+    """A conta de um bloco XML quebrado: atributos da tag de conta, ou o código de barras."""
+    achado = re.search(rf"<{tag_conta}\b([^>]*)>", bloco, flags=re.IGNORECASE)
+    if achado:
+        valores = atributos(achado.group(1))
+        return conta_ou_boleto(*(valores.get(chave, "") for chave in chaves), None)
+    return conta_ou_boleto("", "", None, conteudo_da_tag(bloco, tag_codigo_barras))
+
+
+def registro_v1_por_regex(bloco, fname):
+    favorecido = conteudo_da_tag(bloco, "favorecido")
+    return novo_registro(
+        conteudo_da_tag(bloco, "protocolo"),
+        conteudo_da_tag(bloco, "dataPagamento"),
+        conteudo_da_tag(bloco, "valor"),
+        conteudo_da_tag(favorecido, "nome"),
+        conteudo_da_tag(favorecido, "cnpj"),
+        conteudo_da_tag(bloco, "centroCusto"),
+        conteudo_da_tag(bloco, "tipo"),
+        conta_por_regex(
+            bloco, "contaDestino", ("banco", "agencia", "conta"), "codigoBarras"
+        ),
+        2 if re.search(r"<segundaVia\b", bloco, re.IGNORECASE) else 1,
+        fname,
+    )
+
+
+def registro_v2_por_regex(texto_atributos, bloco, fname):
+    attrs = atributos(texto_atributos)
+    fav = re.search(r"<Fav\b([^>]*)>(.*?)</Fav>", bloco, flags=FLAGS_XML)
+    return novo_registro(
+        attrs.get("protocolo", ""),
+        attrs.get("data", ""),
+        attrs.get("vlr", ""),
+        fav.group(2).strip() if fav else "",
+        atributos(fav.group(1)).get("cnpj", "") if fav else "",
+        conteudo_da_tag(bloco, "CC"),
+        attrs.get("forma", ""),
+        conta_por_regex(bloco, "Conta", ("b", "a", "c"), "CodBarras"),
+        parse_via(attrs.get("via", "1")),
+        fname,
+    )
+
+
 def xml_regex(text, fname):
-    # plano C: arquivo que nem o parser consegue abrir
-    regs = []
-    attrs_de = lambda s: dict(re.findall(r'(\w+)=["\']([^"\']*)["\']', s))
-    flags = re.DOTALL | re.IGNORECASE
-
-    for blk in re.findall(r"<pagamento\b[^>]*>(.*?)</pagamento>", text, flags=flags):
-
-        def tag(t, blk=blk):
-            m = re.search(rf"<{t}\b[^>]*>(.*?)</{t}>", blk, flags=flags)
-            return m.group(1).strip() if m else ""
-
-        fav_blk = tag("favorecido")
-        nome = re.search(r"<nome>(.*?)</nome>", fav_blk, flags=flags)
-        cnpj = re.search(r"<cnpj>(.*?)</cnpj>", fav_blk, flags=flags)
-        cd = re.search(r"<contaDestino\b([^>]*)>", blk, flags=re.IGNORECASE)
-        conta = ""
-        if cd:
-            a = attrs_de(cd.group(1))
-            conta = f"{a.get('banco', '')}/{a.get('agencia', '')}/{a.get('conta', '')}"
-        elif tag("codigoBarras"):
-            conta = f"BOL:{tag('codigoBarras')}"
-        regs.append(
-            novo_registro(
-                tag("protocolo"),
-                tag("dataPagamento"),
-                tag("valor"),
-                nome.group(1).strip() if nome else "",
-                cnpj.group(1) if cnpj else "",
-                tag("centroCusto"),
-                tag("tipo"),
-                conta,
-                2 if re.search(r"<segundaVia\b", blk, re.IGNORECASE) else 1,
-                fname,
-            )
+    """Plano C: arquivo que nem o parser consegue abrir. Acha cada bloco <pagamento> e <registro> por regex."""
+    v1 = [
+        registro_v1_por_regex(bloco, fname)
+        for bloco in re.findall(
+            r"<pagamento\b[^>]*>(.*?)</pagamento>", text, flags=FLAGS_XML
         )
+    ]
+    v2 = [
+        registro_v2_por_regex(attrs, bloco, fname)
+        for attrs, bloco in re.findall(
+            r"<registro\b([^>]*)>(.*?)</registro>", text, flags=FLAGS_XML
+        )
+    ]
+    return v1 + v2
 
-    for attr_str, blk in re.findall(
-        r"<registro\b([^>]*)>(.*?)</registro>", text, flags=flags
-    ):
-        a = attrs_de(attr_str)
-        fav_m = re.search(r"<Fav\b([^>]*)>(.*?)</Fav>", blk, flags=flags)
-        cnpj_m = (
-            re.search(r'cnpj=["\']([^"\']*)["\']', fav_m.group(1)) if fav_m else None
-        )
-        cc_m = re.search(r"<CC>(.*?)</CC>", blk, flags=flags)
-        cd = re.search(r"<Conta\b([^>]*)>", blk, flags=re.IGNORECASE)
-        cb = re.search(r"<CodBarras>(.*?)</CodBarras>", blk, flags=flags)
-        conta = ""
-        if cd:
-            c = attrs_de(cd.group(1))
-            conta = f"{c.get('b', '')}/{c.get('a', '')}/{c.get('c', '')}"
-        elif cb:
-            conta = f"BOL:{cb.group(1).strip()}"
-        regs.append(
-            novo_registro(
-                a.get("protocolo", ""),
-                a.get("data", ""),
-                a.get("vlr", ""),
-                fav_m.group(2).strip() if fav_m else "",
-                cnpj_m.group(1) if cnpj_m else "",
-                cc_m.group(1).strip() if cc_m else "",
-                a.get("forma", ""),
-                conta,
-                parse_via(a.get("via", "1")),
-                fname,
-            )
-        )
-    return regs
+
+def corrigir_xml(text):
+    """Escapa '&' solto e tira caracteres de controle, os dois defeitos que quebram o parser."""
+    corrigido = re.sub(
+        r"&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)", "&amp;", text
+    )
+    return re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", corrigido)
+
+
+LEITORES_XML = {
+    "pagamento": ("xml_v1", registro_xml_v1),
+    "registro": ("xml_v2", registro_xml_v2),
+}
 
 
 def ler_xml(path):
@@ -203,28 +236,24 @@ def ler_xml(path):
     try:
         root = ET.fromstring(text)
     except ET.ParseError:
-        corrigido = re.sub(
-            r"&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)", "&amp;", text
-        )
-        corrigido = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", corrigido)
         try:
-            root = ET.fromstring(corrigido)
-            contagens["xml_ampersand_corrigido"] += 1
+            root = ET.fromstring(corrigir_xml(text))
         except ET.ParseError:
             contagens["xml_quebrado_regex"] += 1
             return [], xml_regex(text, fname), contagens
+        contagens["xml_ampersand_corrigido"] += 1
 
     regs = []
     for elem in root:
-        tag = elem.tag.lower()
-        if tag == "pagamento":
-            contagens["xml_v1"] += 1
-            regs.append(registro_xml_v1(elem, fname))
-        elif tag == "registro":
-            contagens["xml_v2"] += 1
-            regs.append(registro_xml_v2(elem, fname))
+        layout = LEITORES_XML.get(elem.tag.lower())
+        if layout:
+            nome_layout, ler = layout
+            contagens[nome_layout] += 1
+            regs.append(ler(elem, fname))
     return regs, [], contagens
 
+
+# ---------------------------------------------------------------- TXT
 
 RE_PROT = re.compile(r"PAG-?\d{4}-?\d{6}")
 RE_CNPJ = re.compile(r"\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}")
@@ -234,53 +263,48 @@ RE_VALOR = re.compile(r"-?\d{1,3}(?:\.\d{3})+,\d{2}|-?\d+[.,]\d{2}")
 RE_CC = re.compile(r"CC-[A-Z]{2,3}-\d{2}")
 RE_LARGURA_FIXA = re.compile(r"^(\d{8})(-?\d{12,13})(\d{14})(.*)$")
 
+CAMPOS_POR_FORMATO = (
+    ("protocolo", RE_PROT),
+    ("cnpj", RE_CNPJ),
+    ("conta", RE_CONTA),
+    ("data", RE_DATA),
+    ("cc", RE_CC),
+)
+N_CAMPOS_TXT = 9  # os layouts ";" e "|" têm 9 colunas
+TAMANHO_LARGURA_FIXA = 103  # tamanho da linha no layout de largura fixa
 
-def ler_linha_por_regex(linha, fname):
-    # plano B para linha fora do layout: acha cada campo pelo formato, não pela posição
-    largura_fixa = RE_LARGURA_FIXA.match(linha)
-    if largura_fixa:
-        resto = largura_fixa.group(4)
-        prot = RE_PROT.search(resto)
-        if not prot:
-            return None
-        cc = RE_CC.search(resto)
-        try:
-            valor = int(largura_fixa.group(2)) / 100.0
-        except ValueError:
-            valor = None
-        data = largura_fixa.group(1)
-        fav = re.split(r"\s{2,}|CC-", resto)[0].strip()
-        return novo_registro(
-            prot.group(0),
-            f"{data[0:4]}-{data[4:6]}-{data[6:8]}",
-            valor,
-            fav,
-            largura_fixa.group(3),
-            cc.group(0) if cc else "",
-            "",
-            "",
-            1,
-            fname,
-        )
 
-    resto = linha
-    achados = {}
-    for nome, rx in [
-        ("protocolo", RE_PROT),
-        ("cnpj", RE_CNPJ),
-        ("conta", RE_CONTA),
-        ("data", RE_DATA),
-        ("cc", RE_CC),
-    ]:
+def data_aaaammdd(texto):
+    """'20261014' -> '2026-10-14' (a validação fica com parse_data)."""
+    return f"{texto[0:4]}-{texto[4:6]}-{texto[6:8]}"
+
+
+def valor_em_centavos(texto):
+    """'0000000816588' -> 8165.88; None se não for número."""
+    try:
+        return int(texto) / 100.0
+    except ValueError:
+        return None
+
+
+def tirar_trecho(texto, achado):
+    """Troca o trecho achado por ';', para ele não ser lido de novo como outro campo."""
+    return texto[: achado.start()] + ";" + texto[achado.end() :]
+
+
+def achar_campos_por_formato(linha):
+    """Acha protocolo, CNPJ, conta, data e CC pelo formato. Devolve (campos, o que sobrou da linha)."""
+    resto, achados = linha, {}
+    for nome, rx in CAMPOS_POR_FORMATO:
         achado = rx.search(resto)
         achados[nome] = achado.group(0) if achado else ""
         if achado:
-            resto = resto[: achado.start()] + ";" + resto[achado.end() :]
-    if not achados["protocolo"]:
-        return None
-    valor_achado = RE_VALOR.search(resto)
-    if valor_achado:
-        resto = resto[: valor_achado.start()] + ";" + resto[valor_achado.end() :]
+            resto = tirar_trecho(resto, achado)
+    return achados, resto
+
+
+def favorecido_e_forma(resto):
+    """Dos pedaços de texto que sobraram, o maior é o favorecido e o seguinte é a forma de pagamento."""
     pedacos = [
         pedaco.strip()
         for pedaco in re.split(r"[;|]", resto.replace("R$", ""))
@@ -289,19 +313,140 @@ def ler_linha_por_regex(linha, fname):
     texto = [pedaco for pedaco in pedacos if re.search(r"[A-Za-zÀ-ú]{3}", pedaco)]
     fav = max(texto, key=len) if texto else ""
     formas = [pedaco for pedaco in texto if pedaco != fav]
+    return fav, formas[0] if formas else ""
+
+
+def largura_fixa_por_regex(partes, fname):
+    """Linha de largura fixa desalinhada: data, valor e CNPJ estão no começo; o resto é achado por formato."""
+    resto = partes.group(4)
+    prot = RE_PROT.search(resto)
+    if not prot:
+        return None
+    cc = RE_CC.search(resto)
+    fav = re.split(r"\s{2,}|CC-", resto)[0].strip()
+    return novo_registro(
+        prot.group(0),
+        data_aaaammdd(partes.group(1)),
+        valor_em_centavos(partes.group(2)),
+        fav,
+        partes.group(3),
+        cc.group(0) if cc else "",
+        "",
+        "",
+        1,
+        fname,
+    )
+
+
+def campos_soltos_por_regex(linha, fname):
+    """Linha separada por ';' ou '|' fora do layout: cada campo é achado pelo formato, não pela posição."""
+    achados, resto = achar_campos_por_formato(linha)
+    if not achados["protocolo"]:
+        return None
+    valor = RE_VALOR.search(resto)
+    if valor:
+        resto = tirar_trecho(resto, valor)
+    fav, forma = favorecido_e_forma(resto)
     via = 2 if re.search(r"[;|]2\s*$", linha) else 1
     return novo_registro(
         achados["protocolo"],
         achados["data"],
-        valor_achado.group(0) if valor_achado else None,
+        valor.group(0) if valor else None,
         fav,
         achados["cnpj"],
         achados["cc"],
-        formas[0] if formas else "",
+        forma,
         achados["conta"],
         via,
         fname,
     )
+
+
+def ler_linha_por_regex(linha, fname):
+    """Plano B para linha fora do layout. None se nem o protocolo aparece."""
+    largura_fixa = RE_LARGURA_FIXA.match(linha)
+    if largura_fixa:
+        return largura_fixa_por_regex(largura_fixa, fname)
+    return campos_soltos_por_regex(linha, fname)
+
+
+def recuperar_por_regex(linha, fname, contagens):
+    """Plano B com contagem: linha recuperada ou linha perdida (sem protocolo)."""
+    registro = ler_linha_por_regex(linha, fname)
+    contagens[
+        "txt_linhas_recuperadas_regex" if registro else "txt_linhas_perdidas"
+    ] += 1
+    return registro
+
+
+def linha_ponto_virgula(linha, fname, contagens):
+    """protocolo;data;valor;favorecido;cnpj;centro_custo;forma;conta_destino;via"""
+    campos = linha.split(";")
+    if eh_linha_total(campos[0]):
+        contagens["linhas_total_ignoradas"] += 1
+        return None
+    if (
+        campos[0].strip().lower() == "protocolo"
+    ):  # cabeçalho repetido no meio do arquivo
+        return None
+    if len(campos) != N_CAMPOS_TXT:
+        return recuperar_por_regex(linha, fname, contagens)
+    return novo_registro(*campos[:7], campos[7].strip(), parse_via(campos[8]), fname)
+
+
+def linha_pipe(linha, fname, contagens):
+    """data|favorecido|cnpj|valor|forma|centro_custo|protocolo|via|conta_destino"""
+    campos = linha.split("|")
+    if eh_linha_total(campos[0]):
+        contagens["linhas_total_ignoradas"] += 1
+        return None
+    if len(campos) == N_CAMPOS_TXT + 1 and "" in campos:
+        campos.remove("")  # um "|" a mais desloca todas as colunas
+        contagens["txt_pipe_campo_vazio_extra"] += 1
+    if len(campos) != N_CAMPOS_TXT:
+        return recuperar_por_regex(linha, fname, contagens)
+    data, favorecido, cnpj, valor, forma, cc, protocolo, via, conta = campos
+    return novo_registro(
+        protocolo,
+        data,
+        valor,
+        favorecido,
+        cnpj,
+        cc,
+        forma,
+        conta.strip(),
+        parse_via(via),
+        fname,
+    )
+
+
+def linha_largura_fixa(linha, fname, contagens):
+    """AAAAMMDD | valor em centavos (13) | CNPJ (14) | favorecido (40) | CC (10) | protocolo (14) | forma (3) | via"""
+    if len(linha) < TAMANHO_LARGURA_FIXA:
+        return recuperar_por_regex(
+            linha, fname, contagens
+        )  # linha cortada ou desalinhada
+    return novo_registro(
+        linha[85:99].strip(),
+        data_aaaammdd(linha[0:8]),
+        valor_em_centavos(linha[8:21]),
+        linha[35:75].strip(),
+        linha[21:35],
+        linha[75:85].strip(),
+        linha[99:102].strip(),
+        "",
+        parse_via(linha[102:103].strip()),
+        fname,
+    )
+
+
+def layout_txt(primeira_linha):
+    """(nome do layout, leitor de uma linha, palavra que indica cabeçalho) pela primeira linha do arquivo."""
+    if ";" in primeira_linha:
+        return "txt_ponto_virgula", linha_ponto_virgula, "protocolo"
+    if "|" in primeira_linha:
+        return "txt_pipe", linha_pipe, "favorecido"
+    return "txt_largura_fixa", linha_largura_fixa, None
 
 
 def ler_txt(path):
@@ -311,99 +456,18 @@ def ler_txt(path):
     text, usou_latin1 = ler_texto(path)
     if usou_latin1:
         contagens["txt_latin1"] += 1
-
-    def por_regex(linha):
-        """Plano B para linha fora do layout; conta as que foram recuperadas."""
-        registro = ler_linha_por_regex(linha, fname)
-        if registro is not None:
-            contagens["txt_linhas_recuperadas_regex"] += 1
-        return registro
-
     linhas = [linha.rstrip("\r\n") for linha in text.splitlines() if linha.strip()]
     if not linhas:
         return [], contagens
-    primeira = linhas[0]
-    regs = []
+    nome_layout, ler_linha, cabecalho = layout_txt(linhas[0])
+    contagens[nome_layout] += 1
+    if cabecalho and cabecalho in linhas[0].lower():
+        linhas = linhas[1:]
+    registros = [ler_linha(linha, fname, contagens) for linha in linhas]
+    return [registro for registro in registros if registro is not None], contagens
 
-    if ";" in primeira:
-        contagens["txt_ponto_virgula"] += 1
-        inicio = 1 if "protocolo" in primeira.lower() else 0
-        for linha in linhas[inicio:]:
-            campos = linha.split(";")
-            if eh_linha_total(campos[0]):
-                contagens["linhas_total_ignoradas"] += 1
-            elif campos[0].strip().lower() == "protocolo":
-                continue  # cabeçalho repetido no meio do arquivo
-            elif len(campos) == 9:
-                # protocolo;data;valor;favorecido;cnpj;centro_custo;forma;conta_destino;via
-                regs.append(
-                    novo_registro(
-                        *campos[:7], campos[7].strip(), parse_via(campos[8]), fname
-                    )
-                )
-            else:
-                regs.append(por_regex(linha))
-    elif "|" in primeira:
-        contagens["txt_pipe"] += 1
-        inicio = 1 if "favorecido" in primeira.lower() else 0
-        for linha in linhas[inicio:]:
-            campos = linha.split("|")
-            if eh_linha_total(campos[0]):
-                contagens["linhas_total_ignoradas"] += 1
-                continue
-            if len(campos) == 10 and "" in campos:
-                # um "|" a mais desloca todas as colunas; removo o campo vazio extra
-                campos.remove("")
-                contagens["txt_pipe_campo_vazio_extra"] += 1
-            if len(campos) == 9:
-                # data|favorecido|cnpj|valor|forma|centro_custo|protocolo|via|conta_destino
-                data, favorecido, cnpj, valor, forma, cc, protocolo, via, conta = campos
-                regs.append(
-                    novo_registro(
-                        protocolo,
-                        data,
-                        valor,
-                        favorecido,
-                        cnpj,
-                        cc,
-                        forma,
-                        conta.strip(),
-                        parse_via(via),
-                        fname,
-                    )
-                )
-            else:
-                regs.append(por_regex(linha))
-    else:
-        contagens["txt_largura_fixa"] += 1
-        for linha in linhas:
-            if len(linha) < 103:
-                regs.append(por_regex(linha))  # linha cortada ou desalinhada
-                continue
-            try:
-                valor = int(linha[8:21]) / 100.0
-            except ValueError:
-                valor = None
-            data = f"{linha[0:4]}-{linha[4:6]}-{linha[6:8]}"
-            regs.append(
-                novo_registro(
-                    linha[85:99].strip(),
-                    data,
-                    valor,
-                    linha[35:75].strip(),
-                    linha[21:35],
-                    linha[75:85].strip(),
-                    linha[99:102].strip(),
-                    "",
-                    parse_via(linha[102:103].strip()),
-                    fname,
-                )
-            )
 
-    # linhas que nem a regex conseguiu ler (sem protocolo)
-    contagens["txt_linhas_perdidas"] += sum(registro is None for registro in regs)
-    return [registro for registro in regs if registro is not None], contagens
-
+# ---------------------------------------------------------------- Excel
 
 HEADER_MAP = {
     "protocolo": "protocolo",
@@ -433,6 +497,84 @@ HEADER_MAP = {
     "emissão": "via",
     "emissao": "via",
 }
+LINHAS_PROCURANDO_CABECALHO = (
+    11  # o cabeçalho pode vir depois de um título de algumas linhas
+)
+MIN_COLUNAS_RECONHECIDAS = 6
+
+
+def mapa_de_colunas(linha):
+    """{'protocolo': 0, 'data': 1, ...} com as colunas da linha que estão no HEADER_MAP."""
+    return {
+        HEADER_MAP[str(c).strip().lower()]: j
+        for j, c in enumerate(linha)
+        if c is not None and str(c).strip().lower() in HEADER_MAP
+    }
+
+
+def achar_cabecalho(linhas):
+    """Consome as linhas até achar o cabeçalho; devolve o mapa de colunas ou None."""
+    for _, linha in zip(range(LINHAS_PROCURANDO_CABECALHO), linhas, strict=False):
+        mapa = mapa_de_colunas(linha)
+        if len(mapa) >= MIN_COLUNAS_RECONHECIDAS and "protocolo" in mapa:
+            return mapa
+    return None
+
+
+def celula(linha, colunas, nome):
+    indice = colunas.get(nome)
+    return linha[indice] if indice is not None and indice < len(linha) else None
+
+
+def eh_serial_excel(valor):
+    return isinstance(valor, (int, float)) and not isinstance(valor, bool)
+
+
+def registro_excel(linha, colunas, fname, contagens):
+    """Uma linha da aba -> registro; None para linha vazia ou de total."""
+    if not linha or all(v is None for v in linha):
+        return None
+    if eh_linha_total(celula(linha, colunas, "protocolo")):
+        contagens["linhas_total_ignoradas"] += 1  # rodapé "TOTAL" da aba
+        return None
+    data = celula(linha, colunas, "data")
+    if eh_serial_excel(data):
+        contagens["excel_datas_serial"] += 1
+    valores = {
+        nome: celula(linha, colunas, nome)
+        for nome in (
+            "protocolo",
+            "valor",
+            "favorecido",
+            "cnpj",
+            "cc",
+            "forma",
+            "conta",
+            "via",
+        )
+    }
+    return novo_registro(
+        valores["protocolo"],
+        data,
+        valores["valor"],
+        valores["favorecido"],
+        valores["cnpj"],
+        valores["cc"],
+        valores["forma"],
+        str(valores["conta"] or "").strip(),
+        parse_via(valores["via"]),
+        fname,
+    )
+
+
+def ler_aba(planilha, fname, contagens):
+    linhas = planilha.iter_rows(values_only=True)
+    colunas = achar_cabecalho(linhas)
+    if not colunas:
+        return []
+    contagens["excel_abas_lidas"] += 1
+    registros = [registro_excel(linha, colunas, fname, contagens) for linha in linhas]
+    return [registro for registro in registros if registro is not None]
 
 
 def ler_excel(path):
@@ -444,62 +586,13 @@ def ler_excel(path):
     for aba in wb.sheetnames:
         if aba.strip().lower() == "aux":
             contagens["excel_abas_aux_ignoradas"] += 1
-            continue
-
-        linhas = wb[aba].iter_rows(values_only=True)
-        col_idx = None
-        for i, row in enumerate(linhas):
-            if i > 10:
-                break
-            mapa = {
-                HEADER_MAP[str(c).strip().lower()]: j
-                for j, c in enumerate(row)
-                if c is not None and str(c).strip().lower() in HEADER_MAP
-            }
-            if len(mapa) >= 6 and "protocolo" in mapa:
-                col_idx = mapa
-                break
-        if not col_idx:
-            continue
-        contagens["excel_abas_lidas"] += 1
-
-        for row in linhas:
-            if not row or all(v is None for v in row):
-                continue
-            if (
-                "protocolo" in col_idx
-                and col_idx["protocolo"] < len(row)
-                and eh_linha_total(row[col_idx["protocolo"]])
-            ):
-                contagens["linhas_total_ignoradas"] += 1  # rodapé "TOTAL" da aba
-                continue
-
-            def pega(nome, row=row, col_idx=col_idx):
-                return (
-                    row[col_idx[nome]]
-                    if nome in col_idx and col_idx[nome] < len(row)
-                    else None
-                )
-
-            bruto = pega("data")
-            if isinstance(bruto, (int, float)) and not isinstance(bruto, bool):
-                contagens["excel_datas_serial"] += 1
-            regs.append(
-                novo_registro(
-                    pega("protocolo"),
-                    bruto,
-                    pega("valor"),
-                    pega("favorecido"),
-                    pega("cnpj"),
-                    pega("cc"),
-                    pega("forma"),
-                    str(pega("conta") or "").strip(),
-                    parse_via(pega("via")),
-                    fname,
-                )
-            )
+        else:
+            regs += ler_aba(wb[aba], fname, contagens)
     wb.close()
     return regs, contagens
+
+
+# ---------------------------------------------------------------- tudo junto
 
 
 def ler_todos(base_dir):
