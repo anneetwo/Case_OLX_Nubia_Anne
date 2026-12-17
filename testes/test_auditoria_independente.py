@@ -95,7 +95,9 @@ def test_comparacao_exige_protocolo_em_enviar(tmp_path):
     chave.to_csv(chave_path, index=False)
 
     with pytest.raises(ValueError, match="Informe o protocolo"):
-        comparar_auditoria(str(revisao_path), str(chave_path), str(tmp_path / "relatorio.md"))
+        comparar_auditoria(
+            str(revisao_path), str(chave_path), str(tmp_path / "relatorio.md")
+        )
 
 
 def test_escalonamento_sem_pagamento_pode_ficar_sem_protocolo(tmp_path):
