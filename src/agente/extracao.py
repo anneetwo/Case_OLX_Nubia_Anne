@@ -13,6 +13,11 @@ from .tipos import Campos, campos_vazios
 
 RE_VALOR_MIL = re.compile(r"(?:R\$\s*)?(\d+(?:,\d)?)\s*mil\b", re.IGNORECASE)
 RE_VALOR = re.compile(r"(?:R\$\s*)?(\d{1,3}(?:\.\d{3})+,\d{2}|\d+,\d{2})")
+# Só com "R$" na frente, para não confundir com data ou protocolo:
+RE_VALOR_PONTO_DECIMAL = re.compile(r"R\$\s*(\d+\.\d{2})(?![\d.,])")  # R$ 1500.00
+RE_VALOR_SEM_CENTAVOS = re.compile(
+    r"R\$\s*(\d{1,3}(?:\.\d{3})+|\d+)(?![\d.,])"  # R$ 1.500 ou R$ 1500
+)
 RE_ISO = re.compile(r"\b(20\d{2})-(\d{2})-(\d{2})\b")
 RE_DMA = re.compile(r"\b(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?\b")
 RE_D_DE_MES = re.compile(
@@ -40,14 +45,23 @@ def extrair(texto: str, data_pedido) -> Campos:
     texto = " ".join(str(texto).split())
     minusculo = strip_accents(texto).lower()
     info: Campos = campos_vazios()
-    info["folha"] = bool(re.search(r"\bfolha\b", minusculo))
+    fornecedor = extrair_fornecedor(texto)
+    info["folha"] = pede_folha(minusculo, fornecedor)
 
     info.update(extrair_valor(texto))
     info.update(extrair_data(minusculo, data_pedido))
 
     if not info["folha"]:
-        info["fornecedor_txt"] = extrair_fornecedor(texto)
+        info["fornecedor_txt"] = fornecedor
     return info
+
+
+def pede_folha(minusculo: str, fornecedor: str | None) -> bool:
+    """Pede a "folha" fora do nome do fornecedor (a "Papelaria Folha Verde" não é folha)."""
+    if fornecedor:
+        nome = strip_accents(fornecedor).lower()
+        minusculo = minusculo.replace(nome, " ")
+    return bool(re.search(r"\bfolha\b", minusculo))
 
 
 def extrair_fornecedor(texto: str) -> str | None:
@@ -73,10 +87,15 @@ def extrair_valor(texto: str) -> CamposValor:
     """Extrai valor sem aceitar zero, negativo ou infinito como valores válidos."""
     mil = RE_VALOR_MIL.search(texto)
     match = mil or RE_VALOR.search(texto)
-    if not match:
+    if match:
+        bruto = match.group(1).replace(".", "").replace(",", ".")
+    elif match := RE_VALOR_PONTO_DECIMAL.search(texto):
+        bruto = match.group(1)
+    elif match := RE_VALOR_SEM_CENTAVOS.search(texto):
+        bruto = match.group(1).replace(".", "")
+    else:
         return {}
     prefixo = texto[: match.start()].rstrip()
-    bruto = match.group(1).replace(".", "").replace(",", ".")
     valor = float(bruto)
     if not isfinite(valor) or valor <= 0 or re.search(r"-\s*(?:R\$\s*)?$", prefixo):
         return {"valor_invalido": True}
@@ -131,17 +150,18 @@ FORMATOS_DE_DATA = (
 
 
 def extrair_data(texto: str, data_pedido) -> CamposData:
-    """Datas sem ano usam o ano do pedido; data explícita inválida nunca vira ausência."""
+    """Datas sem ano usam o ano do pedido; data explícita inválida nunca vira ausência.
+    Data explícita vale mais que "ontem" ("ontem pedi o de 10/03" é o de 10/03)."""
+    for formato, ler in FORMATOS_DE_DATA:
+        achado = formato.search(texto)
+        if achado:
+            return ler(achado, data_pedido.year)
     if re.search(r"\bontem\b", texto):
         anterior = data_pedido - timedelta(days=1)
         return {
             "data": date(anterior.year, anterior.month, anterior.day),
             "relativa": "ontem",
         }
-    for formato, ler in FORMATOS_DE_DATA:
-        achado = formato.search(texto)
-        if achado:
-            return ler(achado, data_pedido.year)
     return {}
 
 

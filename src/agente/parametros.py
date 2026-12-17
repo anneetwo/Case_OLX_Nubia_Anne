@@ -23,3 +23,4 @@ TOLERANCIA_MIL = 0.0501  # "uns R$ 8,2 mil": aceita de R$ 8.149,90 a R$ 8.250,10
 # --- Travas de segurança --------------------------------------------------------------------------
 MAX_TEXTO_LLM = 1000  # caracteres do pedido que podem ir para o LLM
 MAX_NOME = 80  # tamanho máximo do nome de fornecedor que volta na resposta
+MAX_TURNOS_LLM = 5  # turnos da conversa que o LLM revê; mais que isso só gasta tokens
