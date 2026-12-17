@@ -34,7 +34,7 @@ Esses o case não define. Escolhi os valores e conferi nos 200 pedidos do treino
 | `TOLERANCIA_MIL` | 0,0501 mil | Para "uns R$ 8,2 mil", aceita de R$ 8.149,90 a R$ 8.250,10 | Mais candidatos, mais perguntas | Valores arredondados deixam de bater |
 
 Todo envio em que o nome do fornecedor foi reconhecido por aproximação sai marcado para revisão humana
-(`revisar = True`). Nos 8.000 pedidos isso aconteceu 432 vezes.
+(`revisar = True`). Considerando todos os motivos de revisão, foram sinalizados 436 envios nos 8.000 pedidos.
 
 ## Travas de segurança
 

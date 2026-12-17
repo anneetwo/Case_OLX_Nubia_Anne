@@ -24,11 +24,11 @@ e o que faz cada um não acontecer. Todos têm teste em `testes/test_seguranca.p
 
 - A resposta é montada com frases prontas, não escrita pelo LLM.
 - A conta aparece só com os 4 últimos dígitos e o código de barras nunca aparece (regra 4).
-- Antes de sair, a resposta passa por `resposta_segura`, que procura qualquer sequência que pareça conta, CPF,
+- Antes de liberar um envio, o rascunho passa por `resposta_segura`, que procura qualquer sequência que pareça conta, CPF,
   CNPJ ou código de barras.
-- Quando o agente pergunta ou escala, a resposta não mostra data, valor nem protocolo, porque ainda não se sabe se
-  a pessoa pode ver aquele pagamento.
-- O `predicoes_detalhado.csv` não tem nome nem e-mail de quem pediu.
+- Quando o agente pergunta ou escala, a resposta não revela os dados do pagamento encontrado, porque ainda não se sabe se
+  a pessoa pode vê-los. A pergunta pode repetir o mês ou a data que o próprio solicitante informou.
+- O `predicoes_detalhado.csv` não exporta os campos de nome completo nem e-mail de quem pediu. O rascunho pode incluir o primeiro nome fictício do solicitante.
 
 ## 3. Prompt injection (texto do pedido tentando mandar no agente)
 

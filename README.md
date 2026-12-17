@@ -40,22 +40,21 @@ pedido (CSV, Slack, e-mail) ──► extração ──► busca do pagamento �
 
 ## Resultados
 
-> Resultados revalidados em 16/12/2026 com a base do desafio, sem chamadas ao Gemini. A comparação com a API e as premissas de custo são históricas.
+> Resultados revalidados em 17/12/2026 com a base do desafio, sem chamadas ao Gemini. Os dois CSVs e o relatório de treino reproduziram exatamente os arquivos publicados. A comparação com a API e as premissas de custo são históricas.
 
 | | |
 |---|---|
 | Registros lidos | 149.947 |
 | Pagamentos únicos depois do tratamento | 147.206 |
 | Acerto no treino (200 pedidos com gabarito), ação e protocolo | 100% |
-| Envios para quem não podia receber | 0 |
+| Envios indevidos no treino (200 pedidos) | 0 |
 | Pedidos sem gabarito respondidos (`predicoes.csv`) | 7.800: 3.900 envios, 1.952 escalados e 1.948 pedidos de informação |
-| Tempo para rodar tudo | cerca de 43 segundos no ambiente de revisão, sem custo de API |
+| Tempo para rodar tudo | 44 segundos na execução de revisão em Linux, sem custo de API |
 | Comparação histórica: Gemini lendo os 200 pedidos do treino no lugar das regras | 100% de acerto, 0 envios indevidos, cerca de US$ 1,89 por mês para 8.000 pedidos |
 | Trabalho na mão hoje, cenário médio | 667 horas por mês (8.000 pedidos × 5 minutos), cerca de 4 pessoas a 168 h por mês |
 | Trabalho que sobra com a Selma | 174 horas por mês (2.002 escalados a 5 minutos e 436 revisões a 1 minuto), uma economia de 493 horas |
 
-Um cuidado: ajustei as regras olhando o treino, então o 100% é otimista. A distribuição das ações nos 8.000 pedidos
-ficou igual à do treino, o que é um bom sinal, mas não prova que todas as decisões estão certas. As horas são
+Um cuidado: ajustei as regras olhando o treino, então o 100% é otimista. A distribuição das ações nos 8.000 pedidos ficou próxima à do treino, mas isso não comprova que as decisões estejam corretas. As horas são
 estimativas: os 5 minutos por pedido são uma suposição minha, e as premissas completas, com os cenários de 3 e 8
 minutos, estão em [docs/custo.md](docs/custo.md). Mais em
 [resultados/avaliacao_treino.md](resultados/avaliacao_treino.md) e
@@ -64,6 +63,8 @@ minutos, estão em [docs/custo.md](docs/custo.md). Mais em
 ## Validação e confiabilidade dos resultados
 
 Os 200 pedidos com gabarito foram utilizados para ajustar as regras. O acerto de 100% e a ausência de autorizações indevidas nessa avaliação não comprovam o desempenho em novos pedidos.
+
+Os 7.800 IDs da entrega foram conferidos contra a base original, com exclusão dos 200 IDs de treino; não há IDs duplicados nem rascunhos vazios, e nenhum rascunho excede cinco linhas. Na base completa, os 4.000 envios previstos tiveram o centro de custo e a área do solicitante conferidos contra o cadastro, sem divergências de permissão para os pagamentos selecionados; os 436 envios sujeitos à revisão estão bloqueados para envio automático. Essa conferência não verifica se o pagamento selecionado é o pagamento que o solicitante pretendia receber.
 
 A validação independente é uma próxima etapa: selecionar uma amostra dos 7.800 pedidos sem gabarito, definir as respostas esperadas consultando a base original e a política de atendimento, sem consultar as previsões, e comparar ação, protocolo e autorização. Registrar a acurácia, os erros por ação e as autorizações indevidas. Essa etapa ainda não foi realizada.
 
@@ -120,7 +121,7 @@ python -m pytest
 mypy src --ignore-missing-imports
 ```
 
-O `ruff` confere lint e formatação, com complexidade (C90), exceção genérica (BLE), bugbear (B) e pylint (PL) ligados no `pyproject.toml`. O `complexipy` falha se alguma função passar de 15 de complexidade cognitiva, a mesma métrica do SonarLint. O `pytest` roda 306 testes e falha se a cobertura de linhas e ramos ficar abaixo de 95% (hoje está em 98,7% com a base privada e 98,6% no CI, sem ela). O GitHub roda as cinco checagens a cada push. A cobertura indica quanto código foi exercitado, mas não garante, isoladamente, a qualidade da solução. Sem a base privada, os testes de integração que dependem dela são pulados. Os resultados podem variar conforme o ambiente. O comando de cobertura requer `pytest-cov` instalado.
+O `ruff` confere lint e formatação, com complexidade (C90), exceção genérica (BLE), bugbear (B) e pylint (PL) ligados no `pyproject.toml`. O `complexipy` falha se alguma função passar de 15 de complexidade cognitiva, a mesma métrica do SonarLint. O `pytest` roda 306 testes e falha se a cobertura de linhas e ramos ficar abaixo de 95% (98,67% na execução local de 17/12/2026, com os 306 testes aprovados; a última execução do CI, sem a base, também foi aprovada). O GitHub roda as cinco checagens a cada push. A cobertura indica quanto código foi exercitado, mas não garante, isoladamente, a qualidade da solução. Sem a base privada, os testes de integração que dependem dela são pulados. Os resultados podem variar conforme o ambiente. O comando de cobertura requer `pytest-cov` instalado.
 
 ### 6. Gemini (opcional)
 
@@ -242,6 +243,6 @@ O `predicoes.csv` tem as mesmas colunas do CSV de treino: `id_pedido`, `acao`, `
 - O indicador interno `envio_automatico_permitido` só pode ser verdadeiro depois da trava de segurança e sem pendência de revisão; não executa nenhum envio.
 - A memória tem escopo de pedido em aberto e é limpa ao concluir/escalar ou ao mudar de assunto. Uma revisão pendente permanece no segundo turno.
 - Fornecedor citado por uma palavra só ("da Tecnologia") pode virar envio previsto, mas sempre com revisão, nunca automático.
-- Os CSVs mantêm as seis colunas do contrato do treino. O pipeline verifica IDs únicos, cobertura e quantidade antes da exportação.
+- O CSV de entrega mantém as seis colunas do contrato do treino; o detalhado contém também as colunas de diagnóstico. O pipeline verifica IDs únicos, cobertura e quantidade antes da exportação.
 - Para avaliar a revisão com os dados privados, rode `python executar.py --saida resultados_revisao` para reproduzir a avaliação sem sobrescrever os resultados anteriores (use `OLX_LLM=nenhum` para desativar chamadas externas).
 - Qualidade de código: nenhuma função passa de 15 de complexidade cognitiva, não há `except Exception`, e a cobertura mínima de 95% é exigida no CI. Os comandos estão na seção "Testes e cobertura de código".
