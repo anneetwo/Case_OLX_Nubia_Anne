@@ -30,7 +30,7 @@ São criados:
 A pessoa revisora deve consultar a política do desafio, o cadastro de solicitantes, os centros de custo e os comprovantes originais. Para cada pedido, preencher:
 
 - `acao_esperada`: `enviar`, `pedir_informacao` ou `escalar`;
-- `protocolo_esperado`: protocolo correto para `enviar` e `escalar`; deixar vazio para `pedir_informacao`;
+- `protocolo_esperado`: obrigatório para `enviar`; em `escalar`, preencher se um pagamento foi identificado e deixar vazio quando não houver protocolo; deixar vazio para `pedir_informacao`;
 - `justificativa_revisor`: regra aplicada e evidência consultada.
 
 Não consultar a chave restrita nem o CSV de previsões durante esta etapa. Se houver dúvida ou falta de evidência para autorizar, a política deve prevalecer: não presumir autorização.
