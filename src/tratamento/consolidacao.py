@@ -51,6 +51,7 @@ COLUNAS = [
     "valor_negativo",
     "valor_ausente",
     "valor_suspeito",
+    "duplicidade_conflitante",
 ]
 
 
@@ -92,6 +93,18 @@ def deduplicar(registros):
     pagamentos["valor_negativo"] = ordenados.groupby("protocolo")[
         "valor_negativo"
     ].any()
+
+    # Divergências materiais entre vias não podem desaparecer na consolidação.
+    conflitos = ordenados.groupby("protocolo").agg(
+        valores=("valor", lambda valores: valores.dropna().nunique()),
+        cnpjs=("cnpj", lambda cnpjs: cnpjs.map(norm_cnpj).replace("", np.nan).nunique()),
+        favorecidos=("favorecido", lambda nomes: nomes.map(norm_text).replace("", np.nan).nunique()),
+    )
+    pagamentos["duplicidade_conflitante"] = (
+        (conflitos["valores"] > 1)
+        | (conflitos["cnpjs"] > 1)
+        | (conflitos["favorecidos"] > 1)
+    )
     return pagamentos.reset_index()
 
 
