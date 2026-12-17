@@ -100,3 +100,24 @@ def test_valor_em_centavos_so_e_marcado():
     out = marcar_valores(df)
     assert out["valor_suspeito"].tolist() == [False, False, False, False, True]
     assert out["valor"].tolist() == valores  # ninguém corrigiu sozinho
+
+
+def test_mesmo_protocolo_com_valor_conflitante_fica_marcado():
+    df = pd.DataFrame(
+        [
+            reg("PAG-2026-000010", "2026-01-05", 100.0, via=1, arquivo="v1.txt"),
+            reg("PAG-2026-000010", "2026-01-05", 200.0, via=2, arquivo="v2.xml"),
+        ]
+    )
+    out = deduplicar(df)
+    assert len(out) == 1
+    assert bool(out.iloc[0]["duplicata_conflito"])
+    assert medir_duplicatas(df, out)["duplicatas_com_conflito"] == 1
+
+
+def test_mesmo_protocolo_com_cnpj_conflitante_fica_marcado():
+    primeira = reg("PAG-2026-000011", "2026-01-05", 100.0, via=1)
+    segunda = reg("PAG-2026-000011", "2026-01-05", 100.0, via=2)
+    segunda["cnpj"] = "11222333000181"
+    out = deduplicar(pd.DataFrame([primeira, segunda]))
+    assert bool(out.iloc[0]["duplicata_conflito"])
