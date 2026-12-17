@@ -1,10 +1,13 @@
 # Parâmetros da Selma: o que o case pede e o que está previsto
 
+Este documento diferencia **regras obrigatórias do case**, **parâmetros escolhidos para implementar essas regras** e **configurações operacionais**. Assim, é possível entender o que não deve ser flexibilizado e o que pode ser ajustado com validação.
+
+
 Juntei num arquivo só, `src/agente/parametros.py`, todos os valores que controlam o agente. Assim, se a política
 mudar (por exemplo, outra área passar a poder receber a folha), é só trocar um valor nesse arquivo, sem mexer na
 lógica. Abaixo explico cada parâmetro, de onde ele veio e o que acontece se for mudado.
 
-## As 3 ações e as 6 regras
+## 1. Ações e regras do case
 
 | O que o case pede | Como o agente faz | Onde está |
 |---|---|---|
@@ -22,7 +25,7 @@ lógica. Abaixo explico cada parâmetro, de onde ele veio e o que acontece se fo
 A área de quem pede vem sempre do cadastro de solicitantes (pelo e-mail ou pelo ID do Slack), nunca do que a
 pessoa escreve no pedido. Quem não está no cadastro é escalado.
 
-## Parâmetros que eu escolhi
+## 2. Parâmetros definidos na implementação
 
 Esses o case não define. Escolhi os valores e conferi nos 200 pedidos do treino.
 
@@ -36,7 +39,7 @@ Esses o case não define. Escolhi os valores e conferi nos 200 pedidos do treino
 Todo envio em que o nome do fornecedor foi reconhecido por aproximação sai marcado para revisão humana
 (`revisar = True`). Considerando todos os motivos de revisão, foram sinalizados 436 envios nos 8.000 pedidos.
 
-## Travas de segurança
+## 3. Limites e travas de segurança
 
 | Parâmetro | Valor | Para que serve |
 |---|---|---|
@@ -44,7 +47,7 @@ Todo envio em que o nome do fornecedor foi reconhecido por aproximação sai mar
 | `MAX_NOME` | 80 caracteres | Limite do nome de fornecedor que volta na resposta |
 | `MAX_TURNOS_LLM` | 5 turnos | Turnos da conversa que o LLM revê; troca de assunto descarta o histórico |
 
-## O que muda sem mexer em código
+## 4. Configurações por ambiente e linha de comando
 
 Essas configurações ficam em variáveis de ambiente. Nenhuma chave fica no código nem no repositório.
 
@@ -59,7 +62,7 @@ Essas configurações ficam em variáveis de ambiente. Nenhuma chave fica no có
 Na linha de comando, `python executar.py --base <pasta> --saida <pasta>` muda onde fica a base e onde saem os
 resultados.
 
-## O que o agente decidiu nos 8.000 pedidos
+## 5. Distribuição das decisões nos 8.000 pedidos
 
 | Motivo | Pedidos | Ação |
 |---|---|---|
@@ -70,7 +73,7 @@ resultados.
 | Nenhum comprovante encontrado (regra 5) | 802 | escalar |
 | Folha pedida por outra área (regra 1) | 200 | escalar |
 
-## O que eu recomendo antes de mudar um parâmetro
+## 6. Procedimento recomendado para alterar parâmetros
 
 1. Mudar só um valor por vez, em `src/agente/parametros.py`.
 2. Rodar `python -m pytest testes` e `python executar.py`.
@@ -78,6 +81,6 @@ resultados.
 4. Comparar o novo `predicoes.csv` com o anterior e conferir na mão uma amostra do que mudou.
 
 
-## Nota da revisão
+## 7. Observações da revisão
 
 A extração usa o ano da solicitação quando não explícito e inclui o ano no filtro de mês; datas inválidas pedem confirmação. O ano 2026 da consolidação é específico da base do desafio.
