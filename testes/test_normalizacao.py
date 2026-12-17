@@ -1,5 +1,12 @@
-from src.tratamento.normalizacao import (mask_conta, norm_cnpj, norm_protocolo, parse_data, parse_valor,
-                                         parse_via, valor_com_sinal)
+from src.tratamento.normalizacao import (
+    mask_conta,
+    norm_cnpj,
+    norm_protocolo,
+    parse_data,
+    parse_valor,
+    parse_via,
+    valor_com_sinal,
+)
 
 
 def test_valor_formatos_br_e_us():
@@ -21,7 +28,7 @@ def test_datas_em_varios_formatos():
     assert parse_data("20/07/26") == "2026-07-20"
     assert parse_data("07-jan-2026") == "2026-01-07"
     assert parse_data("09-set-2026") == "2026-09-09"
-    assert parse_data(46054) == "2026-02-01"           # serial do Excel
+    assert parse_data(46054) == "2026-02-01"  # serial do Excel
 
 
 def test_datas_impossiveis_viram_nulo():
@@ -39,4 +46,6 @@ def test_protocolo_cnpj_via():
 
 def test_mascara_conta_regra_4():
     assert mask_conta("341/0597/14725-1") == "conta final 7251"
-    assert "omitido" in mask_conta("BOL:27321216251602049680340661525918481134145421638")
+    assert "omitido" in mask_conta(
+        "BOL:27321216251602049680340661525918481134145421638"
+    )
