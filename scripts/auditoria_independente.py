@@ -139,12 +139,9 @@ def validar_revisao(revisao: pd.DataFrame, chave: pd.DataFrame) -> pd.DataFrame:
         raise ValueError("Preencha a ação esperada em todas as linhas.")
     if not revisao["acao_esperada"].isin(ACOES).all():
         raise ValueError(f"Ação esperada deve ser uma destas opções: {', '.join(ACOES)}.")
-    precisa_protocolo = revisao["acao_esperada"].ne("pedir_informacao")
+    precisa_protocolo = revisao["acao_esperada"].eq("enviar")
     if revisao.loc[precisa_protocolo, "protocolo_esperado"].str.strip().eq("").any():
-        raise ValueError(
-            "Informe o protocolo para decisões enviar/escalar; "
-            "em pedir_informacao deixe vazio."
-        )
+        raise ValueError("Informe o protocolo esperado para toda decisão enviar.")
     comparado = revisao.merge(chave, on="audit_id", how="inner", validate="one_to_one")
     if len(comparado) != len(revisao) or len(comparado) != len(chave):
         raise ValueError("Formulário e chave restrita não correspondem integralmente.")
@@ -157,7 +154,7 @@ def calcular_metricas(comparado: pd.DataFrame) -> dict:
     previsto = comparado["acao_prevista"]
     protocolo_esperado = comparado["protocolo_esperado"].str.strip()
     protocolo_previsto = comparado["protocolo_previsto"].str.strip()
-    compara_protocolo = esperado.ne("pedir_informacao")
+    compara_protocolo = esperado.eq("enviar") | (esperado.eq("escalar") & protocolo_esperado.ne(""))
     comparado["ok_acao"] = esperado.eq(previsto)
     comparado["ok_protocolo"] = (~compara_protocolo) | protocolo_esperado.eq(
         protocolo_previsto
