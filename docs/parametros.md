@@ -13,7 +13,7 @@ lógica. Abaixo explico cada parâmetro, de onde ele veio e o que acontece se fo
 | Escalar quando não há comprovante ou a pessoa não tem permissão | Avisa que o financeiro vai responder | `decisao.py` |
 | Regra 1: folha só para RH e Finanças | `CC_FOLHA = "CC-RH-02"` e `AREAS_FOLHA = ("RH", "Finanças")` | `parametros.py` |
 | Regra 2: só a área dona do centro de custo recebe | A área dona vem da planilha `centros_de_custo.xlsx`. Sem centro de custo no comprovante, uso o padrão do fornecedor | `decisao.py`, `consolidacao.py` |
-| Regra 3: mais de um pagamento possível, perguntar antes | Junto as vias pelo protocolo. Se sobrar mais de um protocolo, pergunto | `decisao.py` |
+| Regra 3: mais de um pagamento possível, perguntar antes | Cópias consistentes são agrupadas por protocolo e a segunda via prevalece. Divergências materiais entre valor, CNPJ ou favorecido bloqueiam o envio e exigem confirmação. Protocolos distintos continuam gerando pergunta. | `consolidacao.py`, `decisao.py` |
 | Regra 4: no máximo os 4 últimos dígitos da conta, sem código de barras | `DIGITOS_CONTA = 4`. Boleto não mostra nada | `parametros.py`, `resposta.py` |
 | Regra 5: sem comprovante, escalar | Nunca aproximo um pagamento que não bate | `decisao.py` |
 | Regra 6: sem informação mínima, perguntar | Pergunto data ou valor | `decisao.py` |
@@ -81,3 +81,13 @@ resultados.
 ## Nota da revisão
 
 A extração usa o ano da solicitação quando não explícito e inclui o ano no filtro de mês; datas inválidas pedem confirmação. O ano 2026 da consolidação é específico da base do desafio.
+
+
+### Tratamento de vias com divergência
+
+A segunda via prevalece quando os registros são cópias consistentes do mesmo pagamento.
+A consolidação verifica divergências materiais entre arquivos com o mesmo protocolo: valores,
+CNPJs ou nomes de favorecido diferentes. Nesses casos, marca `duplicidade_conflitante`;
+a Selma não escolhe um arquivo nem libera o envio. O pedido fica em `pedir_informacao`,
+com revisão obrigatória. A comparação normaliza CNPJ e nome antes de verificar divergências.
+A quantidade de conflitos na base privada ainda precisa ser medida e revisada antes de implantação.
