@@ -61,62 +61,87 @@ minutos, estão em [docs/custo.md](docs/custo.md). Mais em
 [resultados/avaliacao_treino.md](resultados/avaliacao_treino.md) e
 [resultados/comparacao_llm.md](resultados/comparacao_llm.md).
 
-## Como rodar
+## Validação e confiabilidade dos resultados
 
-**1. Baixe o código e instale as dependências** (Python 3.12 (versão testada)):
+Os 200 pedidos com gabarito foram utilizados para ajustar as regras. O acerto de 100% e a ausência de autorizações indevidas nessa avaliação não comprovam o desempenho em novos pedidos.
 
-```bash
-git clone https://github.com/anneetwo/Case_OLX_Nubia_Anne.git
-cd Case_OLX_Nubia_Anne
+A validação independente é uma próxima etapa: selecionar uma amostra dos 7.800 pedidos sem gabarito, definir as respostas esperadas consultando a base original e a política de atendimento, sem consultar as previsões, e comparar ação, protocolo e autorização. Registrar a acurácia, os erros por ação e as autorizações indevidas. Essa etapa ainda não foi realizada.
+
+## Como instalar e executar
+
+### 1. Windows (sem precisar instalar o Git)
+
+1. Instale o [Python 3.12](https://www.python.org/downloads/), marcando **Add Python to PATH**.
+2. Abra o [repositório](https://github.com/anneetwo/Case_OLX_Nubia_Anne), clique em **Code > Download ZIP** e extraia o arquivo.
+3. Abra a pasta que contém `executar.py`. Na barra de endereço do Explorador de Arquivos, digite `cmd` e pressione Enter.
+4. Execute os comandos abaixo, um por vez:
+
+```cmd
+python --version
 python -m venv .venv
-source .venv/bin/activate          # no Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+.venv\Scripts\activate.bat
+python -m pip install -r requirements.txt
 ```
 
-**2. Coloque a base de dados.** A base **não está no repositório**, porque o case pede para não publicar. Ela é o
-arquivo `base_candidato.zip` que vem com o enunciado. Se você está revisando e não recebeu o arquivo, me peça que eu
-mando por fora, não por link público.
+### 2. Preparar a base privada
 
-```bash
-unzip base_candidato.zip -d dados/
-ls dados/base_candidato/centros_de_custo.xlsx      # tem que existir
+Extraia o arquivo `base_candidato.zip` fornecido no desafio dentro da pasta `dados/`. Confirme que existe o arquivo `dados/base_candidato/centros_de_custo.xlsx`. A base não está no GitHub por exigência do desafio. Caso esteja em outro local, utilize a opção `--base` com o caminho correspondente.
+
+### 3. Executar a Selma
+
+No mesmo Prompt de Comando:
+
+```cmd
+set OLX_LLM=nenhum
+python executar.py --saida resultados_revisao
 ```
 
-Se a base estiver em outro lugar, use `python executar.py --base /caminho/para/base_candidato`.
+A execução não precisa de chave de API. Abra a pasta `resultados_revisao` para consultar `predicoes.csv`, `predicoes_detalhado.csv` e `avaliacao_treino.md`. Os CSVs podem ser abertos no Excel. O tempo de execução depende do computador.
 
-**3. Rode tudo:**
+### 4. Google Colab
 
-```bash
-python executar.py
-```
+1. Acesse [Google Colab](https://colab.research.google.com/).
+2. Baixe o notebook desejado da pasta [notebooks/](notebooks/).
+3. No Colab, selecione **Arquivo > Fazer upload de notebook** e abra o arquivo baixado.
+4. Siga as instruções do notebook e execute as células em ordem.
+5. Utilize a base privada apenas se houver autorização para processamento nesse ambiente. Baixe os resultados antes de encerrar a sessão.
 
-Isso limpa os dados, roda a Selma nos 8.000 pedidos e grava em `resultados/` o `predicoes.csv`, o
-`predicoes_detalhado.csv` e a `avaliacao_treino.md`.
+### 5. Testes e cobertura de código
 
-**4. Rode os testes e as checagens de qualidade:**
+No Windows, com o ambiente virtual ativo:
 
-```bash
-pip install -r requirements-dev.txt
-ruff check .            # lint (regras em pyproject.toml)
-ruff format --check .   # formatação
-complexipy              # complexidade cognitiva de cada função (máximo 15, como o SonarLint)
-python -m pytest        # 268 testes, cobertura mínima de 95% (hoje 98%)
+```cmd
+python -m pip install -r requirements-dev.txt
+set OLX_LLM=nenhum
+ruff check .
+ruff format --check .
+complexipy
+python -m pytest
 mypy src --ignore-missing-imports
 ```
 
-Sem a base, os testes rodam com dados de exemplo e só os 2 de integração, que precisam da base real, são pulados.
-O GitHub roda as cinco checagens a cada push; se uma falhar, o build fica vermelho.
+O `ruff` confere lint e formatação, com complexidade (C90), exceção genérica (BLE), bugbear (B) e pylint (PL) ligados no `pyproject.toml`. O `complexipy` falha se alguma função passar de 15 de complexidade cognitiva, a mesma métrica do SonarLint. O `pytest` roda 268 testes e falha se a cobertura de linhas e ramos ficar abaixo de 95% (hoje está em 98,6%). O GitHub roda as cinco checagens a cada push. A cobertura indica quanto código foi exercitado, mas não garante, isoladamente, a qualidade da solução. Sem a base privada, os testes de integração que dependem dela são pulados. Os resultados podem variar conforme o ambiente. O comando de cobertura requer `pytest-cov` instalado.
 
-**5. (Opcional) Ligue o Gemini.** Sem chave, a Selma funciona só com regras, e foi assim que as predições foram
-geradas. Com uma chave gratuita do [Google AI Studio](https://aistudio.google.com/apikey):
+### 6. Gemini (opcional)
 
-```bash
-export GEMINI_API_KEY="sua-chave"        # fica só no ambiente, nunca no código nem no Git
+Gere uma chave no [Google AI Studio](https://aistudio.google.com/apikey). No Prompt de Comando:
+
+```cmd
+set OLX_LLM=
+set GEMINI_API_KEY=sua-chave
 python executar.py
-python scripts/comparar_llm.py           # compara o Gemini com as regras nos 200 pedidos do treino
 ```
 
-Se preferir o Google Colab, os notebooks da pasta [notebooks/](notebooks/) fazem tudo passo a passo.
+Nunca publique a chave. O Gemini é usado para interpretação, não para autorizar pagamentos. As chamadas estão sujeitas aos limites e custos do provedor.
+
+### 7. Solução de problemas
+
+- Python não reconhecido: confira a instalação e a opção PATH; reabra o terminal.
+- `executar.py` não encontrado: confira se o terminal está na pasta do projeto.
+- Biblioteca ausente: reinstale as dependências.
+- Base não encontrada: confira a estrutura da pasta `dados/`.
+
+Este guia revisado ainda não foi integralmente testado em Windows e Colab.
 
 ### Exemplo: conversa com memória
 
@@ -217,4 +242,4 @@ O `predicoes.csv` tem as mesmas colunas do CSV de treino: `id_pedido`, `acao`, `
 - A memória tem escopo de pedido em aberto e é limpa ao concluir/escalar. Uma revisão pendente permanece no segundo turno.
 - Os CSVs mantêm as seis colunas do contrato do treino. O pipeline verifica IDs únicos, cobertura e quantidade antes da exportação.
 - Para avaliar a revisão com os dados privados, rode `python executar.py --saida resultados_revisao` para reproduzir a avaliação sem sobrescrever os resultados anteriores (use `OLX_LLM=nenhum` para desativar chamadas externas).
-- Qualidade de código: nenhuma função passa de 15 de complexidade cognitiva (`complexipy`), o `ruff` roda com complexidade (C90), exceção genérica (BLE), bugbear (B) e pylint (PL), não há `except Exception`, e a cobertura mínima de 95% é exigida no CI. Os comandos estão no passo 4 de "Como rodar".
+- Qualidade de código: nenhuma função passa de 15 de complexidade cognitiva, não há `except Exception`, e a cobertura mínima de 95% é exigida no CI. Os comandos estão na seção "Testes e cobertura de código".
