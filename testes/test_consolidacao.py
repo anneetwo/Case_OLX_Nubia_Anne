@@ -100,3 +100,24 @@ def test_valor_em_centavos_so_e_marcado():
     out = marcar_valores(df)
     assert out["valor_suspeito"].tolist() == [False, False, False, False, True]
     assert out["valor"].tolist() == valores  # ninguém corrigiu sozinho
+
+
+def test_duplicidade_com_dados_materiais_divergentes_fica_marcada():
+    df = pd.DataFrame([
+        reg("PAG-2026-000099", "2026-01-05", 100.0, via=1, arquivo="v1.txt"),
+        reg("PAG-2026-000099", "2026-01-05", 250.0, via=2, arquivo="v2.xml"),
+    ])
+    out = deduplicar(df)
+    assert len(out) == 1
+    assert bool(out.iloc[0]["duplicidade_conflitante"])
+    assert out.iloc[0]["via"] == 2
+    assert out.iloc[0]["arquivo"] == "v2.xml"
+
+
+def test_copias_com_mesmos_dados_nao_sao_conflito():
+    df = pd.DataFrame([
+        reg("PAG-2026-000098", "2026-01-05", 100.0, via=1, arquivo="v1.txt"),
+        reg("PAG-2026-000098", "2026-01-05", 100.0, via=2, arquivo="v2.xml"),
+    ])
+    out = deduplicar(df)
+    assert not bool(out.iloc[0]["duplicidade_conflitante"])
