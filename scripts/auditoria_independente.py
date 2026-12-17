@@ -1,11 +1,15 @@
 """Prepara e compara uma auditoria cega das previsões fora do conjunto de treino.
 
 Uso:
-  python scripts/auditoria_independente.py preparar --base dados/base_candidato --predicoes resultados_revisao/predicoes_detalhado.csv --saida auditoria --n 300
-  python scripts/auditoria_independente.py comparar --revisao auditoria/auditoria_cega_preenchida.csv --chave auditoria/chave_restrita.csv --saida auditoria/relatorio.md
+  python scripts/auditoria_independente.py preparar --base dados/base_candidato
+      --predicoes resultados_revisao/predicoes_detalhado.csv --saida auditoria --n 300
+  python scripts/auditoria_independente.py comparar
+      --revisao auditoria/auditoria_cega_preenchida.csv
+      --chave auditoria/chave_restrita.csv --saida auditoria/relatorio.md
 
 A base privada e os arquivos de auditoria devem permanecer locais e fora do Git.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -42,7 +46,10 @@ def carregar_dados_auditoria(base: str, predicoes_path: str) -> pd.DataFrame:
     pedidos = ler_pedidos(str(base_path))
     gabarito = pd.read_csv(base_path / "treino" / "respostas_treino.csv")
     previsoes = pd.read_csv(predicoes_path)
-    if pedidos["id_pedido"].duplicated().any() or previsoes["id_pedido"].duplicated().any():
+    if (
+        pedidos["id_pedido"].duplicated().any()
+        or previsoes["id_pedido"].duplicated().any()
+    ):
         raise ValueError("Há IDs de pedido duplicados; auditoria cancelada.")
     if len(previsoes) != PEDIDOS_TOTAIS:
         raise ValueError(
@@ -71,8 +78,7 @@ def amostrar_estratificado(dados: pd.DataFrame, n: int, seed: int) -> pd.DataFra
         )
     base_por_acao, sobra = divmod(n, len(ACOES))
     alocacao = {
-        acao: base_por_acao + (1 if i < sobra else 0)
-        for i, acao in enumerate(ACOES)
+        acao: base_por_acao + (1 if i < sobra else 0) for i, acao in enumerate(ACOES)
     }
     partes = []
     for i, acao in enumerate(ACOES):
@@ -131,14 +137,18 @@ def validar_revisao(revisao: pd.DataFrame, chave: pd.DataFrame) -> pd.DataFrame:
     """Valida adjudicação completa e associa os rótulos à chave somente após a revisão."""
     obrigatorias = {"audit_id", "acao_esperada", "protocolo_esperado"}
     if not obrigatorias.issubset(revisao.columns):
-        raise ValueError("O formulário não contém as colunas de adjudicação necessárias.")
+        raise ValueError(
+            "O formulário não contém as colunas de adjudicação necessárias."
+        )
     if revisao["audit_id"].duplicated().any() or chave["audit_id"].duplicated().any():
         raise ValueError("Há audit_id duplicado; comparação cancelada.")
     revisao["acao_esperada"] = revisao["acao_esperada"].str.strip()
     if revisao["acao_esperada"].eq("").any():
         raise ValueError("Preencha a ação esperada em todas as linhas.")
     if not revisao["acao_esperada"].isin(ACOES).all():
-        raise ValueError(f"Ação esperada deve ser uma destas opções: {', '.join(ACOES)}.")
+        raise ValueError(
+            f"Ação esperada deve ser uma destas opções: {', '.join(ACOES)}."
+        )
     precisa_protocolo = revisao["acao_esperada"].eq("enviar")
     if revisao.loc[precisa_protocolo, "protocolo_esperado"].str.strip().eq("").any():
         raise ValueError("Informe o protocolo esperado para toda decisão enviar.")
@@ -154,7 +164,9 @@ def calcular_metricas(comparado: pd.DataFrame) -> dict:
     previsto = comparado["acao_prevista"]
     protocolo_esperado = comparado["protocolo_esperado"].str.strip()
     protocolo_previsto = comparado["protocolo_previsto"].str.strip()
-    compara_protocolo = esperado.eq("enviar") | (esperado.eq("escalar") & protocolo_esperado.ne(""))
+    compara_protocolo = esperado.eq("enviar") | (
+        esperado.eq("escalar") & protocolo_esperado.ne("")
+    )
     comparado["ok_acao"] = esperado.eq(previsto)
     comparado["ok_protocolo"] = (~compara_protocolo) | protocolo_esperado.eq(
         protocolo_previsto
@@ -180,9 +192,12 @@ def calcular_metricas(comparado: pd.DataFrame) -> dict:
 
 def escrever_relatorio(metricas: dict, saida: str) -> None:
     """Salva relatório Markdown com métricas e divergências."""
-    por_acao = metricas["por_acao"].assign(
-        acuracia=metricas["por_acao"]["mean"].map("{:.1%}".format)
-    ).drop(columns="mean").rename(columns={"count": "pedidos"})
+    por_acao = (
+        metricas["por_acao"]
+        .assign(acuracia=metricas["por_acao"]["mean"].map("{:.1%}".format))
+        .drop(columns="mean")
+        .rename(columns={"count": "pedidos"})
+    )
     linhas = [
         "# Resultado da auditoria independente",
         "",
@@ -233,7 +248,8 @@ def comparar_auditoria(revisao_path: str, chave_path: str, saida: str):
     return {
         chave: valor
         for chave, valor in metricas.items()
-        if chave in {"pedidos", "acuracia_acao", "acuracia_completa", "envios_indevidos"}
+        if chave
+        in {"pedidos", "acuracia_acao", "acuracia_completa", "envios_indevidos"}
     } | {"relatorio": saida}
 
 
