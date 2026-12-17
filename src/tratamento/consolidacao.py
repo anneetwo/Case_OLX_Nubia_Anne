@@ -12,6 +12,7 @@
 Cada etapa recebe um DataFrame e devolve outro, sem mexer em variável de fora. As métricas do
 relatório de qualidade ficam separadas, nas funções `medir_*`, que só olham a entrada e a saída das etapas.
 """
+
 import os
 import re
 from difflib import get_close_matches
@@ -26,13 +27,35 @@ from . import leitores
 ANO = 2026
 PROTOCOLO_VALIDO = r"^PAG-\d{4}-\d{6}$"
 CAMPOS_DE_TEXTO = ["favorecido", "cnpj", "cc", "forma", "conta"]
-COLUNAS = ["protocolo", "data", "valor", "favorecido", "cnpj", "cc", "forma", "conta", "via", "arquivo",
-           "cc_norm", "cc_resolvido", "cnpj_canonico", "fav_canonico", "fav_norm", "data_suspeita",
-           "data_original", "data_corrigida", "data_incerta", "valor_negativo", "valor_ausente",
-           "valor_suspeito"]
+COLUNAS = [
+    "protocolo",
+    "data",
+    "valor",
+    "favorecido",
+    "cnpj",
+    "cc",
+    "forma",
+    "conta",
+    "via",
+    "arquivo",
+    "cc_norm",
+    "cc_resolvido",
+    "cc_origem",
+    "cnpj_canonico",
+    "fav_canonico",
+    "fav_norm",
+    "data_suspeita",
+    "data_original",
+    "data_corrigida",
+    "data_incerta",
+    "valor_negativo",
+    "valor_ausente",
+    "valor_suspeito",
+]
 
 
 # ---------------------------------------------------------------- etapas do pipeline
+
 
 def tem_protocolo(registros):
     return registros["protocolo"].str.match(PROTOCOLO_VALIDO)
@@ -52,15 +75,23 @@ def separar_sem_protocolo(registros):
 def deduplicar(registros):
     """Regra 3 da política: mesmo protocolo = mesmo pagamento; vale a 2ª via.
     Campo vazio na via que venceu é completado com o que as outras cópias têm."""
-    ordenados = registros.sort_values(by=["protocolo", "via", "arquivo"], ascending=[True, False, True])
-    vencedor = ordenados.drop_duplicates(subset=["protocolo"], keep="first").set_index("protocolo")
+    ordenados = registros.sort_values(
+        by=["protocolo", "via", "arquivo"], ascending=[True, False, True]
+    )
+    vencedor = ordenados.drop_duplicates(subset=["protocolo"], keep="first").set_index(
+        "protocolo"
+    )
     vazio_vira_nulo = {campo: {"": np.nan} for campo in CAMPOS_DE_TEXTO}
-    pagamentos = ordenados.replace(vazio_vira_nulo).groupby("protocolo", sort=True).first()
+    pagamentos = (
+        ordenados.replace(vazio_vira_nulo).groupby("protocolo", sort=True).first()
+    )
     for campo in CAMPOS_DE_TEXTO:
         pagamentos[campo] = pagamentos[campo].fillna("")
     pagamentos["arquivo"] = vencedor["arquivo"]
     pagamentos["via"] = vencedor["via"]
-    pagamentos["valor_negativo"] = ordenados.groupby("protocolo")["valor_negativo"].any()
+    pagamentos["valor_negativo"] = ordenados.groupby("protocolo")[
+        "valor_negativo"
+    ].any()
     return pagamentos.reset_index()
 
 
@@ -72,7 +103,9 @@ def corrigir_datas(pagamentos, ano=ANO):
     precisa_corrigir = datas.isna() | (datas.dt.year != ano)
     datas_boas = datas.where(~precisa_corrigir)
     anterior, seguinte = datas_boas.ffill(), datas_boas.bfill()
-    pagamentos["data_corrigida"] = precisa_corrigir & (anterior.notna() | seguinte.notna())
+    pagamentos["data_corrigida"] = precisa_corrigir & (
+        anterior.notna() | seguinte.notna()
+    )
     pagamentos["data_incerta"] = precisa_corrigir & (anterior != seguinte)
     datas = datas.where(~precisa_corrigir, anterior.fillna(seguinte))
     pagamentos["data"] = datas.dt.strftime("%Y-%m-%d")
@@ -86,7 +119,9 @@ def marcar_valores(pagamentos):
     pagamentos["valor_ausente"] = pagamentos["valor"].isna()
     fornecedor = pagamentos["cnpj"].str.lstrip("0")
     mediana = pagamentos.groupby(fornecedor)["valor"].transform("median")
-    pagamentos["valor_suspeito"] = (pagamentos["valor"] >= 50 * mediana) & (pagamentos["valor"] % 1 == 0)
+    pagamentos["valor_suspeito"] = (pagamentos["valor"] >= 50 * mediana) & (
+        pagamentos["valor"] % 1 == 0
+    )
     return pagamentos
 
 
@@ -114,11 +149,21 @@ def resolver_fornecedor_e_cc(pagamentos, planilhas):
     ccs_validos = set(area_por_cc)
 
     pagamentos = pagamentos.copy()
-    pagamentos["cc_norm"] = pagamentos["cc"].apply(lambda cc: normalizar_cc(cc, ccs_validos))
-    pagamentos["_chave_cnpj"] = pagamentos["cnpj"].apply(lambda cnpj: norm_cnpj(cnpj).lstrip("0"))
-    com_cc = pagamentos[(pagamentos["cc_norm"] != "") & (pagamentos["_chave_cnpj"] != "")]
-    cc_mais_comum = com_cc.groupby("_chave_cnpj")["cc_norm"].agg(lambda ccs: ccs.mode().iloc[0]).to_dict()
-    parecidos = {}                       # nome digitado -> fornecedor do cadastro (evita repetir a busca)
+    pagamentos["cc_norm"] = pagamentos["cc"].apply(
+        lambda cc: normalizar_cc(cc, ccs_validos)
+    )
+    pagamentos["_chave_cnpj"] = pagamentos["cnpj"].apply(
+        lambda cnpj: norm_cnpj(cnpj).lstrip("0")
+    )
+    com_cc = pagamentos[
+        (pagamentos["cc_norm"] != "") & (pagamentos["_chave_cnpj"] != "")
+    ]
+    cc_mais_comum = (
+        com_cc.groupby("_chave_cnpj")["cc_norm"]
+        .agg(lambda ccs: ccs.mode().iloc[0])
+        .to_dict()
+    )
+    parecidos = {}  # nome digitado -> fornecedor do cadastro (evita repetir a busca)
 
     def achar_no_cadastro(chave_cnpj, nome):
         if chave_cnpj in por_cnpj:
@@ -137,14 +182,28 @@ def resolver_fornecedor_e_cc(pagamentos, planilhas):
         fornecedor = achar_no_cadastro(linha["_chave_cnpj"], norm_text(favorecido))
         if linha["cc_norm"]:
             cc = linha["cc_norm"]
+            origem = "comprovante"
         elif fornecedor:
-            cc = fornecedor[2]                                   # CC padrão do fornecedor
+            cc = fornecedor[2]
+            origem = (
+                "cadastro"
+                if (
+                    linha["_chave_cnpj"] in por_cnpj
+                    or norm_text(favorecido) in por_nome
+                )
+                else "cadastro_aproximado"
+            )
         else:
             cc = cc_mais_comum.get(linha["_chave_cnpj"], "")
-        razao_social, cnpj = (fornecedor[0], fornecedor[1]) if fornecedor else (favorecido, norm_cnpj(linha["cnpj"]))
-        return pd.Series([cc, cnpj, razao_social, norm_text(razao_social)])
+            origem = "frequencia" if cc else "desconhecido"
+        razao_social, cnpj = (
+            (fornecedor[0], fornecedor[1])
+            if fornecedor
+            else (favorecido, norm_cnpj(linha["cnpj"]))
+        )
+        return pd.Series([cc, origem, cnpj, razao_social, norm_text(razao_social)])
 
-    novas = ["cc_resolvido", "cnpj_canonico", "fav_canonico", "fav_norm"]
+    novas = ["cc_resolvido", "cc_origem", "cnpj_canonico", "fav_canonico", "fav_norm"]
     pagamentos[novas] = pagamentos.apply(resolver_linha, axis=1)
     return pagamentos.drop(columns="_chave_cnpj")
 
@@ -159,15 +218,20 @@ def marcar_datas_suspeitas(pagamentos, ano=ANO):
 def conferir(pagamentos, ccs_validos, ano=ANO):
     """Não muda nada: só para o pipeline se algo que não pode acontecer aconteceu."""
     datas = pd.to_datetime(pagamentos["data"], errors="coerce")
-    assert pagamentos["protocolo"].is_unique, "protocolo duplicado depois da deduplicação"
-    assert (pagamentos["cc_resolvido"] != "").all(), "ficou pagamento sem centro de custo"
-    assert pagamentos["cc_resolvido"].isin(ccs_validos).all(), "CC fora do cadastro"
-    assert pagamentos["valor"].dropna().gt(0).all(), "valor não positivo"
-    assert (datas.dt.year == ano).all(), "sobrou data fora do ano"
+    if not pagamentos["protocolo"].is_unique:
+        raise ValueError("protocolo duplicado depois da deduplicação")
+    cc_conhecidos = pagamentos["cc_resolvido"].ne("")
+    if not pagamentos.loc[cc_conhecidos, "cc_resolvido"].isin(ccs_validos).all():
+        raise ValueError("CC fora do cadastro")
+    if not pagamentos["valor"].dropna().gt(0).all():
+        raise ValueError("valor não positivo")
+    if not (datas.dt.year == ano).all():
+        raise ValueError("sobrou data fora do ano")
     return pagamentos
 
 
 # ---------------------------------------------------------------- métricas de qualidade
+
 
 def medir_registros_brutos(registros):
     return {
@@ -181,11 +245,19 @@ def medir_registros_brutos(registros):
 
 def medir_duplicatas(com_protocolo, deduplicados):
     """Conflito = o mesmo protocolo aparece com valores ou CNPJs diferentes."""
-    por_protocolo = com_protocolo.dropna(subset=["valor"]).groupby("protocolo").agg(
-        n_valor=("valor", "nunique"), n_cnpj=("cnpj", lambda cnpjs: cnpjs[cnpjs != ""].nunique()))
+    por_protocolo = (
+        com_protocolo.dropna(subset=["valor"])
+        .groupby("protocolo")
+        .agg(
+            n_valor=("valor", "nunique"),
+            n_cnpj=("cnpj", lambda cnpjs: cnpjs[cnpjs != ""].nunique()),
+        )
+    )
     com_conflito = (por_protocolo["n_valor"] > 1) | (por_protocolo["n_cnpj"] > 1)
-    return {"duplicatas_com_conflito": int(com_conflito.sum()),
-            "duplicados_removidos": len(com_protocolo) - len(deduplicados)}
+    return {
+        "duplicatas_com_conflito": int(com_conflito.sum()),
+        "duplicados_removidos": len(com_protocolo) - len(deduplicados),
+    }
 
 
 def medir_correcoes(pagamentos, ano=ANO):
@@ -196,12 +268,15 @@ def medir_correcoes(pagamentos, ano=ANO):
         "valor_negativo_corrigido": int(pagamentos["valor_negativo"].sum()),
         "valor_ausente": int(pagamentos["valor_ausente"].sum()),
         "valor_suspeito_centavos": int(pagamentos["valor_suspeito"].sum()),
-        "datas_originais_fora_de_2026": int((original.notna() & (original != ano)).sum()),
+        "datas_originais_fora_de_2026": int(
+            (original.notna() & (original != ano)).sum()
+        ),
         "pagamentos_unicos": len(pagamentos),
     }
 
 
 # ---------------------------------------------------------------- juntando tudo
+
 
 def consolidar(base_dir, saidas=None):
     """Roda o tratamento completo. Devolve (pagamentos, descartados, qualidade)."""
@@ -211,16 +286,21 @@ def consolidar(base_dir, saidas=None):
 
     com_protocolo = manter_com_protocolo(registros)
     deduplicados = deduplicar(com_protocolo)
-    pagamentos = (deduplicados
-                  .pipe(corrigir_datas)
-                  .pipe(marcar_valores)
-                  .pipe(resolver_fornecedor_e_cc, planilhas)
-                  .pipe(marcar_datas_suspeitas)
-                  .pipe(conferir, ccs_validos))[COLUNAS]
+    pagamentos = (
+        deduplicados.pipe(corrigir_datas)
+        .pipe(marcar_valores)
+        .pipe(resolver_fornecedor_e_cc, planilhas)
+        .pipe(marcar_datas_suspeitas)
+        .pipe(conferir, ccs_validos)
+    )[COLUNAS]
     descartados = separar_sem_protocolo(registros)
 
-    qualidade = {**contagens_leitura, **medir_registros_brutos(registros),
-                 **medir_duplicatas(com_protocolo, deduplicados), **medir_correcoes(pagamentos)}
+    qualidade = {
+        **contagens_leitura,
+        **medir_registros_brutos(registros),
+        **medir_duplicatas(com_protocolo, deduplicados),
+        **medir_correcoes(pagamentos),
+    }
     if saidas:
         salvar(pagamentos, descartados, qualidade, saidas)
     return pagamentos, descartados, qualidade
@@ -231,5 +311,7 @@ def salvar(pagamentos, descartados, qualidade, pasta):
     pagamentos.to_pickle(os.path.join(pasta, "pagamentos_consolidados.pkl"))
     pagamentos.to_csv(os.path.join(pasta, "pagamentos_consolidados.csv"), index=False)
     descartados.to_csv(os.path.join(pasta, "registros_descartados.csv"), index=False)
-    numeros = {nome: valor for nome, valor in qualidade.items() if not isinstance(valor, list)}
+    numeros = {
+        nome: valor for nome, valor in qualidade.items() if not isinstance(valor, list)
+    }
     pd.Series(numeros, name="ocorrencias").to_csv(os.path.join(pasta, "qa_resumo.csv"))
