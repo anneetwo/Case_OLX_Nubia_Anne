@@ -112,11 +112,14 @@ def comparar_auditoria(revisao_path: str, chave_path: str, saida: str):
         raise ValueError("O formulário não contém as colunas de adjudicação necessárias.")
     if revisao["audit_id"].duplicated().any() or chave["audit_id"].duplicated().any():
         raise ValueError("Há audit_id duplicado; comparação cancelada.")
-    if revisao[["acao_esperada", "protocolo_esperado"]].eq("").any().any():
-        raise ValueError("Preencha ação e protocolo esperados em todas as linhas.")
+    if revisao["acao_esperada"].str.strip().eq("").any():
+        raise ValueError("Preencha a ação esperada em todas as linhas.")
     revisao["acao_esperada"] = revisao["acao_esperada"].str.strip()
     if not revisao["acao_esperada"].isin(ACOES).all():
         raise ValueError(f"Ação esperada deve ser uma destas opções: {', '.join(ACOES)}.")
+    precisa_protocolo = revisao["acao_esperada"].ne("pedir_informacao")
+    if revisao.loc[precisa_protocolo, "protocolo_esperado"].str.strip().eq("").any():
+        raise ValueError("Informe o protocolo para decisões enviar/escalar; em pedir_informacao deixe vazio.")
 
     comparado = revisao.merge(chave, on="audit_id", how="inner", validate="one_to_one")
     if len(comparado) != len(revisao) or len(comparado) != len(chave):
