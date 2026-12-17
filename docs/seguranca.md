@@ -77,17 +77,3 @@ e o que faz cada um não acontecer. Todos têm teste em `testes/test_seguranca.p
 ## Nota da revisão
 
 A origem do centro de custo é registrada; CC inferido por frequência, cadastro aproximado ou desconhecido bloqueia envio. O indicador interno de liberação distingue a previsão de envio da revisão humana. Identidade real deve ser autenticada pelo canal e verificada novamente antes de anexar qualquer documento. O mascaramento por regex não garante anonimização integral do texto livre.
-
-## Atualização de 17/12/2026
-
-Uma auditoria independente refez a instalação, os testes e o processo inteiro, sem chave de API, e escreveu sondas
-para tentar fazer a Selma enviar um comprovante a quem não podia. Nenhuma conseguiu. As correções que saíram dela:
-
-- CPF e CNPJ formatados com pontos (123.456.789-09, 12.345.678/0001-90) agora são barrados pela trava final e
-  mascarados no texto enviado ao LLM, sem confundir com valores como R$ 1.292.830,71. Fornecedor com CPF no nome
-  vira escalado.
-- O histórico enviado ao LLM guarda no máximo 5 turnos (`MAX_TURNOS_LLM`) e é apagado quando a pessoa muda de assunto.
-  Quando só o LLM percebe a troca de assunto, aquela primeira chamada ainda vê o histórico anterior.
-- Cada um dos 7 bloqueios da trava final tem o seu teste.
-- Conta com 44 dígitos ou mais é tratada como código de barras, e nada dela aparece na resposta.
-- Fornecedor citado por uma palavra só ("da Tecnologia") continua previsto como envio, mas sempre com revisão.
