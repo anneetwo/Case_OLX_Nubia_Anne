@@ -30,14 +30,17 @@ def ler_csv(base_dir):
 
 
 def ler_slack(base_dir):
-    with open(os.path.join(base_dir, "pedidos", "slack_export.json"), encoding="utf-8") as arquivo:
+    with open(
+        os.path.join(base_dir, "pedidos", "slack_export.json"), encoding="utf-8"
+    ) as arquivo:
         exportacao = json.load(arquivo)
     # o horário do Slack vem em UTC; o resto da base está no horário de Brasília
     return [
         {
             "id_pedido": mensagem["pedido_id"],
             "canal": "slack",
-            "data_pedido": pd.to_datetime(float(mensagem["ts"]), unit="s") - pd.Timedelta(hours=3),
+            "data_pedido": pd.to_datetime(float(mensagem["ts"]), unit="s")
+            - pd.Timedelta(hours=3),
             "email": None,
             "slack": mensagem.get("user"),
             "nome_informado": mensagem.get("user_name"),
@@ -54,7 +57,9 @@ def ler_email(caminho):
     linhas = [linha.strip() for linha in corpo.splitlines() if linha.strip()]
     # o pedido é a linha depois da saudação; assinatura (nome/área) fica de fora
     miolo = [
-        linha for linha in linhas if not re.match(r"^(ol[aá]|obrigad|att|abs)", strip_accents(linha).lower())
+        linha
+        for linha in linhas
+        if not re.match(r"^(ol[aá]|obrigad|att|abs)", strip_accents(linha).lower())
     ]
     nome, endereco = parseaddr(mensagem["From"])
     return {
@@ -71,7 +76,9 @@ def ler_email(caminho):
 def ler_emails(base_dir):
     return [
         ler_email(caminho)
-        for caminho in sorted(glob.glob(os.path.join(base_dir, "pedidos", "emails", "*.eml")))
+        for caminho in sorted(
+            glob.glob(os.path.join(base_dir, "pedidos", "emails", "*.eml"))
+        )
     ]
 
 

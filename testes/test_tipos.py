@@ -8,7 +8,10 @@ from src.agente.tipos import Campos, Decisao
 
 
 def test_extracao_devolve_exatamente_as_chaves_de_campos():
-    campos = extrair("comprovante da Vanguarda Tecnologia Ltda de março, 1.500,00", pedido("")["data_pedido"])
+    campos = extrair(
+        "comprovante da Vanguarda Tecnologia Ltda de março, 1.500,00",
+        pedido("")["data_pedido"],
+    )
     assert set(campos) == set(Campos.__annotations__)
 
 
@@ -21,4 +24,6 @@ def test_decisao_so_usa_chaves_declaradas(pagamentos, cadastro_xlsx):
     ]  # escalar
     for texto in textos:
         decisao = agente.decidir(pedido(texto))
-        assert set(decisao) <= set(Decisao.__annotations__), set(decisao) - set(Decisao.__annotations__)
+        assert set(decisao) <= set(Decisao.__annotations__), set(decisao) - set(
+            Decisao.__annotations__
+        )

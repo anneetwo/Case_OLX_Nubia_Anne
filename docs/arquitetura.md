@@ -49,7 +49,7 @@ guarda o histórico de mensagens e deixa trocar de provedor (Gemini ou Ollama) s
 
 **Memória de conversa (`src/agente/conversa.py`).** Quando a Selma pergunta a data ou o valor, a resposta da pessoa
 completa o pedido anterior: a `Conversa` guarda os campos já informados e o histórico de mensagens com o LLM.
-Depois que a Selma envia ou escala, a próxima mensagem é um pedido novo. O `executar.py` continua processando
+A opção SQLite salva os campos estruturados e a exigência de revisão por sessão e identidade; o histórico bruto do LLM permanece apenas em RAM. Depois que a Selma envia ou escala, o contexto pendente é excluído e a próxima mensagem é um pedido novo. O `executar.py` continua processando
 cada pedido da base como avulso, porque é assim que eles vêm no case.
 
 **Organização das pastas.** `src/tratamento` e `src/agente` são dois domínios que não importam nada um do outro. O que
@@ -85,3 +85,8 @@ os dois usam (funções de texto e a leitura do cadastro) fica na pasta de cima:
 - Na camada gratuita do Gemini, o Google pode usar o que é enviado para melhorar os produtos dele. No case os dados
   são fictícios, então tudo bem. Com dados reais, eu usaria a camada paga ou um modelo rodando na própria empresa.
 - Os detalhes, incluindo prompt injection e o que vai para fora da empresa, estão em [seguranca.md](seguranca.md).
+
+
+## Nota da revisão
+
+O Pydantic AI estrutura a extração, não autoriza pagamentos. A memória em RAM separa os campos do pedido em aberto do histórico das chamadas ao modelo, limpa o contexto após uma conclusão e preserva a exigência de revisão. SQLite permite retomar o contexto em execução sequencial local. Autenticação do canal, expiração, criptografia e concorrência ficam para integração real.

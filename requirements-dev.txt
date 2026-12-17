@@ -1,5 +1,5 @@
-# Ferramentas de qualidade (rodam no CI). Instale com: pip install -r requirements-dev.txt
 -r requirements.txt
-ruff>=0.16          # lint + format (https://docs.astral.sh/ruff/)
-complexipy>=9.0     # complexidade cognitiva, a mesma métrica do SonarLint
-mypy>=1.10
+ruff==0.17.7
+mypy==2.5.0
+
+pytest-cov==7.1.0

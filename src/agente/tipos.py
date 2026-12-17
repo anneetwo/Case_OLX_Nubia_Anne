@@ -20,8 +20,25 @@ class Campos(TypedDict):
     valor_aprox: float | None  # "uns R$ 8,2 mil" -> 8.2
     data: date | None
     mes: int | None
+    ano: int | None
+    data_invalida: bool
+    valor_invalido: bool
     fornecedor_txt: str | None
     relativa: str | None  # "ontem"
+
+
+class CamposLidos(TypedDict, total=False):
+    """Campos parciais que passaram pela validação do extrator."""
+
+    folha: bool
+    valor: float | None
+    valor_aprox: float | None
+    data: date | None
+    mes: int | None
+    ano: int | None
+    fornecedor_txt: str | None
+    data_invalida: bool
+    valor_invalido: bool
 
 
 def campos_vazios() -> Campos:
@@ -31,6 +48,9 @@ def campos_vazios() -> Campos:
         "valor_aprox": None,
         "data": None,
         "mes": None,
+        "ano": None,
+        "data_invalida": False,
+        "valor_invalido": False,
         "fornecedor_txt": None,
         "relativa": None,
     }
@@ -56,6 +76,7 @@ class Decisao(TypedDict, total=False):
     pagamento: Any  # a linha (pd.Series) do pagamento escolhido, ou None
     n_candidatos: int
     revisar: bool
+    envio_automatico_permitido: bool  # indicador interno; não é execução do envio
     resposta_rascunho: str
     mensagens_llm: list[Any]  # mensagens do Pydantic AI, para a memória da conversa
     # só em alguns casos

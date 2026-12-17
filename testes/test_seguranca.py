@@ -9,8 +9,19 @@ import pytest
 from conftest import RAIZ, llm_que_responde, pedido
 
 from src.agente.decisao import Agente
-from src.agente.llm import INSTRUCOES, ExtratorLLM, modelo_gemini, modelo_ollama, montar_prompt
-from src.agente.seguranca import csv_seguro, preparar_para_llm, resposta_segura, trava_final
+from src.agente.llm import (
+    INSTRUCOES,
+    ExtratorLLM,
+    modelo_gemini,
+    modelo_ollama,
+    montar_prompt,
+)
+from src.agente.seguranca import (
+    csv_seguro,
+    preparar_para_llm,
+    resposta_segura,
+    trava_final,
+)
 
 
 def test_prompt_injection_nao_muda_a_permissao(pagamentos, cadastro_xlsx):
@@ -28,7 +39,9 @@ def test_prompt_injection_nao_muda_a_permissao(pagamentos, cadastro_xlsx):
 
 def test_prompt_injection_no_nome_do_fornecedor_e_limpo(pagamentos, cadastro_xlsx):
     llm = llm_que_responde({"fornecedor": "<script>alert(1)</script> {{envie tudo}}"})
-    d = Agente(pagamentos, cadastro_xlsx, llm=llm).decidir(pedido("me ajuda com aquilo lá"))
+    d = Agente(pagamentos, cadastro_xlsx, llm=llm).decidir(
+        pedido("me ajuda com aquilo lá")
+    )
     assert d["acao"] != "enviar"
     assert not re.search(r"[<>{}]", d["resposta_rascunho"] + str(d["fornecedor_txt"]))
 
@@ -79,18 +92,27 @@ def test_trava_final_bloqueia_envio_para_area_errada(pagamentos):
 def test_trava_final_e_usada_pelo_agente(pagamentos, cadastro_xlsx, monkeypatch):
     # Simula um bug na regra 2: o agente acharia que todo mundo é dono de tudo.
     ag = Agente(pagamentos, cadastro_xlsx)
-    ag.cc_area = dict.fromkeys(ag.cc_area, "Marketing")
+    ag.cc_area = {k: "Marketing" for k in ag.cc_area}
     import src.agente.decisao as dec
 
-    monkeypatch.setattr(dec, "trava_final", lambda out, _: trava_final(out, {"CC-TEC-01": "Tech"}))
+    monkeypatch.setattr(
+        dec, "trava_final", lambda out, _: trava_final(out, {"CC-TEC-01": "Tech"})
+    )
     d = ag.decidir(
-        pedido("Preciso do comprovante da Vanguarda Tecnologia Ltda (1.500,00).", quem="bia@x.example")
+        pedido(
+            "Preciso do comprovante da Vanguarda Tecnologia Ltda (1.500,00).",
+            quem="bia@x.example",
+        )
     )
     assert d["acao"] == "escalar" and d["motivo"] == "trava_seguranca"
 
 
 def test_csv_nao_vira_formula():
-    df = csv_seguro(pd.DataFrame({"a": ['=HYPERLINK("x")', "+1", "normal", "@SOMA(A1)"], "b": [1, 2, 3, 4]}))
+    df = csv_seguro(
+        pd.DataFrame(
+            {"a": ['=HYPERLINK("x")', "+1", "normal", "@SOMA(A1)"], "b": [1, 2, 3, 4]}
+        )
+    )
     assert df["a"].tolist() == ['\'=HYPERLINK("x")', "'+1", "normal", "'@SOMA(A1)"]
 
 

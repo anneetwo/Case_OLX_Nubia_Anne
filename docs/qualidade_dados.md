@@ -29,7 +29,7 @@ como `txt_linhas_perdidas`.
 | Data como número do Excel | Excel | 15.232 | Converto para data |
 | Datas escritas de vários jeitos (`07-jan-2026`, `20/07/26`, `2026-01-07`) | todas | muitas | Aceito todos os formatos |
 | Data impossível (`24/13/2026`, `30/02/26`) ou vazia | todas | 1.823 registros | Uso a data dos protocolos vizinhos; em 21 casos os vizinhos não concordavam e marquei como incerta |
-| Ano digitado errado (2016, 2027, 2062) | todas | 431 pagamentos | Mesma correção pelos vizinhos; ficam marcados em `data_suspeita` |
+| Ano digitado errado (2016, 2027, 2062) | todas | 430 pagamentos | Mesma correção pelos vizinhos; ficam marcados em `data_suspeita` |
 | Valor negativo | todas | 446 pagamentos | Uso o valor sem o sinal e marco em `valor_negativo` |
 | Valor zerado ou vazio | todas | 1.484 registros | Completo com outra cópia do mesmo protocolo quando existe; 1.450 pagamentos continuam sem valor, mas ficam na base |
 | Valor que parece estar em centavos (`1394026,00` para um fornecedor que costuma receber uns R$ 14 mil) | todas | 325 | Só marquei em `valor_suspeito`, porque pode ser um pagamento grande de verdade |
@@ -48,8 +48,13 @@ como `txt_linhas_perdidas`.
 ## Conferências que rodam sozinhas
 
 - Depois de juntar as cópias, cada protocolo aparece uma vez só.
-- Todo pagamento tem um centro de custo que existe no cadastro.
+- O centro de custo e sua origem são registrados; evidências frágeis ou desconhecidas não autorizam envio.
 - Todas as datas são de 2026.
 - O gabarito de treino cita 238 protocolos, e 235 estão na base. Os outros três (PAG-2026-070713, PAG-2026-130957 e
   PAG-2026-134454) não aparecem em nenhum arquivo. Nos 130 casos em que o gabarito diz o arquivo, o arquivo que eu
   escolhi é o mesmo.
+
+
+## Nota da revisão
+
+A coluna cc_origem distingue comprovante, cadastro, cadastro aproximado, frequência e desconhecido. Os dois últimos tipos de inferência frágil (frequência e cadastro aproximado) e a origem desconhecida exigem escalonamento. O resumo de qualidade foi regenerado com a base original e confirmou 149.947 registros lidos e 147.206 pagamentos únicos.

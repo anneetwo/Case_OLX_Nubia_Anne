@@ -24,7 +24,11 @@ NOME_MES = {
 
 
 def strip_accents(texto):
-    return "".join(c for c in unicodedata.normalize("NFD", str(texto)) if unicodedata.category(c) != "Mn")
+    return "".join(
+        c
+        for c in unicodedata.normalize("NFD", str(texto))
+        if unicodedata.category(c) != "Mn"
+    )
 
 
 # o caminho de volta, para ler o pedido ("de março" -> 3). Sem acento, porque o texto é comparado sem acento.

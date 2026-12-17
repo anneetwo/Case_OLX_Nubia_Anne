@@ -75,3 +75,8 @@ resultados.
 2. Rodar `python -m pytest testes` e `python executar.py`.
 3. Olhar a linha "envios indevidos" do treino. Ela tem que continuar em 0.
 4. Comparar o novo `predicoes.csv` com o anterior e conferir na mão uma amostra do que mudou.
+
+
+## Nota da revisão
+
+A extração usa o ano da solicitação quando não explícito e inclui o ano no filtro de mês; datas inválidas pedem confirmação. O ano 2026 da consolidação é específico da base do desafio.

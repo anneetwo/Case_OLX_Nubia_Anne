@@ -19,8 +19,6 @@ import pandas as pd
 from .parametros import AREAS_FOLHA, CC_FOLHA, MAX_NOME, MAX_TEXTO_LLM
 from .tipos import Decisao
 
-MIN_DIGITOS_DOCUMENTO = 9  # 9 dígitos ou mais seguidos parecem conta, CPF ou CNPJ
-
 
 def limpar_texto_pedido(s, maximo=MAX_NOME):
     """Deixa só letras, números, espaço e pontuação comum. Corta no tamanho máximo."""
@@ -35,7 +33,11 @@ def preparar_para_llm(texto):
     """Antes de mandar para fora: tira e-mails e números longos (conta, CPF, código de barras)."""
     t = str(texto or "")[:MAX_TEXTO_LLM]
     t = re.sub(r"[\w.+-]+@[\w-]+\.[\w.-]+", "[e-mail]", t)
-    t = re.sub(r"\d[\d\s./-]{7,}\d", lambda m: m.group(0) if _eh_valor_ou_data(m.group(0)) else "[número]", t)
+    t = re.sub(
+        r"\d[\d\s./-]{7,}\d",
+        lambda m: m.group(0) if _eh_valor_ou_data(m.group(0)) else "[número]",
+        t,
+    )
     return t
 
 
@@ -57,7 +59,7 @@ def resposta_segura(texto, protocolo=""):
     if re.search(r"\d{5,}", t):
         return False
     for trecho in re.findall(r"\d[\d/\s-]*\d", t):
-        if len(re.sub(r"\D", "", trecho)) >= MIN_DIGITOS_DOCUMENTO:
+        if len(re.sub(r"\D", "", trecho)) >= 9:
             return False
     return "BOL" not in t.upper().replace("BOLETO", "")
 
@@ -78,6 +80,15 @@ def trava_final(out: Decisao, cc_area: dict[str, str]) -> str | None:
     pg = out.get("pagamento")
     if pg is None or not out.get("protocolo") or "|" in str(out.get("protocolo")):
         return "envio sem um pagamento único"
+    if pg.get(
+        "cc_origem",
+        "comprovante" if pg.get("cc_norm") == pg["cc_resolvido"] else "desconhecido",
+    ) in ("frequencia", "cadastro_aproximado", "desconhecido"):
+        return "centro de custo sem evidência suficiente"
+    if str(out.get("protocolo")) != str(pg["protocolo"]):
+        return "protocolo divergente do pagamento selecionado"
+    if out.get("arquivo") and str(out["arquivo"]) != str(pg["arquivo"]):
+        return "arquivo divergente do pagamento selecionado"
     if not pode_receber(out.get("area"), pg["cc_resolvido"], cc_area):
         return "solicitante sem permissão para este centro de custo"
     if not resposta_segura(out.get("resposta_rascunho"), out.get("protocolo")):
@@ -91,6 +102,10 @@ def csv_seguro(df):
     for c in df.columns:
         if pd.api.types.is_object_dtype(df[c]) or pd.api.types.is_string_dtype(df[c]):
             df[c] = df[c].map(
-                lambda v: "'" + v if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r") else v
+                lambda v: (
+                    "'" + v
+                    if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r")
+                    else v
+                )
             )
     return df

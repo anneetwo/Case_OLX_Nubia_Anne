@@ -20,7 +20,8 @@ def test_extrai_valor_exato_e_data():
 
 def test_extrai_valor_aproximado_em_mil():
     i = extrair(
-        "Podem mandar o comprovante da Pama Engenharia ME paga em 13 de maio? Foi cerca de R$ 8,2 mil.", HOJE
+        "Podem mandar o comprovante da Pama Engenharia ME paga em 13 de maio? Foi cerca de R$ 8,2 mil.",
+        HOJE,
     )
     assert (
         i["valor_aprox"] == 8.2
@@ -32,12 +33,19 @@ def test_extrai_valor_aproximado_em_mil():
 def test_extrai_mes_folha_e_ontem():
     assert extrair("comprovante da Delta Construções Ltda de março.", HOJE)["mes"] == 3
     assert (
-        extrair("comprovante da Delta Construções Ltda de março.", HOJE)["fornecedor_txt"]
+        extrair("comprovante da Delta Construções Ltda de março.", HOJE)[
+            "fornecedor_txt"
+        ]
         == "Delta Construções Ltda"
     )
-    f = extrair("Podem enviar o comprovante da folha de pagamento de 09/2026? Valor 1.254.723,42.", HOJE)
+    f = extrair(
+        "Podem enviar o comprovante da folha de pagamento de 09/2026? Valor 1.254.723,42.",
+        HOJE,
+    )
     assert f["folha"] and f["mes"] == 9 and f["valor"] == 1254723.42
-    assert extrair("pagamento da X Ltda que saiu ontem.", HOJE)["data"] == date(2026, 11, 9)
+    assert extrair("pagamento da X Ltda que saiu ontem.", HOJE)["data"] == date(
+        2026, 11, 9
+    )
 
 
 def test_typo_aceito_so_palavra_a_palavra():
@@ -75,12 +83,16 @@ def test_regra_2_area_errada_escala(pagamentos, cadastro_xlsx):
         quem="bia@x.example",
     )
     assert d["acao"] == "escalar" and d["motivo"] == "area_sem_permissao"
-    assert d["protocolo"] == "PAG-2026-000001"  # o gabarito mantém o protocolo identificado
+    assert (
+        d["protocolo"] == "PAG-2026-000001"
+    )  # o gabarito mantém o protocolo identificado
 
 
 def test_regra_1_folha(pagamentos, cadastro_xlsx):
     t = "Oi, preciso do comprovante do pagamento da folha de julho, no valor de 1.292.830,71."
-    assert decide(pagamentos, cadastro_xlsx, t, quem="caio@x.example")["acao"] == "enviar"  # RH
+    assert (
+        decide(pagamentos, cadastro_xlsx, t, quem="caio@x.example")["acao"] == "enviar"
+    )  # RH
     d = decide(pagamentos, cadastro_xlsx, t, quem="ana@x.example")  # Tech
     assert d["acao"] == "escalar" and d["motivo"] == "folha_sem_permissao"
 
@@ -93,8 +105,16 @@ def test_regras_3_e_6_varios_pagamentos_pergunta(pagamentos, cadastro_xlsx):
     )
     assert d["acao"] == "pedir_informacao" and d["falta"] == "data ou valor"
     assert d["protocolo"] == "PAG-2026-000001 | PAG-2026-000002"
-    s = decide(pagamentos, cadastro_xlsx, "Podem me mandar o comprovante da Vanguarda Tecnologia Ltda?")
-    assert s["acao"] == "pedir_informacao" and s["protocolo"] == "" and s["falta"] == "data ou valor"
+    s = decide(
+        pagamentos,
+        cadastro_xlsx,
+        "Podem me mandar o comprovante da Vanguarda Tecnologia Ltda?",
+    )
+    assert (
+        s["acao"] == "pedir_informacao"
+        and s["protocolo"] == ""
+        and s["falta"] == "data ou valor"
+    )
 
 
 def test_regra_5_sem_comprovante_escala(pagamentos, cadastro_xlsx):
@@ -126,19 +146,29 @@ def test_solicitante_desconhecido_escala(pagamentos, cadastro_xlsx):
 def test_llm_so_entra_quando_as_regras_nao_acham_nada(pagamentos, cadastro_xlsx):
     llm = llm_que_responde({"fornecedor": "Vanguarda Tecnologia Ltda", "valor": 1500.0})
     ag = Agente(pagamentos, cadastro_xlsx, llm=llm)
-    normal = ag.decidir(pedido("Preciso do comprovante da Vanguarda Tecnologia Ltda (1.500,00)."))
+    normal = ag.decidir(
+        pedido("Preciso do comprovante da Vanguarda Tecnologia Ltda (1.500,00).")
+    )
     assert llm.chamadas == 0 and normal["extracao"] == "regras"
     estranho = ag.decidir(
-        pedido("me manda aquele comprovante dos 1.500,00 que pagamos pra vanguarda tecnologia ltda")
+        pedido(
+            "me manda aquele comprovante dos 1.500,00 que pagamos pra vanguarda tecnologia ltda"
+        )
     )
     assert llm.chamadas == 1 and estranho["extracao"] == "llm"
-    assert estranho["acao"] == "enviar" and estranho["revisar"]  # decisão continua nas regras; humano revisa
+    assert (
+        estranho["acao"] == "enviar" and estranho["revisar"]
+    )  # decisão continua nas regras; humano revisa
 
 
 def test_modo_sempre_usa_so_a_leitura_do_llm(pagamentos, cadastro_xlsx):
     llm = llm_que_responde({"fornecedor": "Vanguarda Tecnologia Ltda", "valor": 1500.0})
     ag = Agente(pagamentos, cadastro_xlsx, llm=llm, modo_llm="sempre")
     # o texto cita outro valor, mas no modo "sempre" vale só o que o LLM leu (Vanguarda, 1.500,00)
-    d = ag.decidir(pedido("Preciso do comprovante da Vanguarda Tecnologia Ltda (2.500,00)."))
+    d = ag.decidir(
+        pedido("Preciso do comprovante da Vanguarda Tecnologia Ltda (2.500,00).")
+    )
     assert llm.chamadas == 1 and d["extracao"] == "llm"
-    assert d["acao"] == "enviar" and d["protocolo"] == "PAG-2026-000001" and d["revisar"]
+    assert (
+        d["acao"] == "enviar" and d["protocolo"] == "PAG-2026-000001" and d["revisar"]
+    )

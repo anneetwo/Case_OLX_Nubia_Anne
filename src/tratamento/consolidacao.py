@@ -40,6 +40,7 @@ COLUNAS = [
     "arquivo",
     "cc_norm",
     "cc_resolvido",
+    "cc_origem",
     "cnpj_canonico",
     "fav_canonico",
     "fav_norm",
@@ -74,15 +75,23 @@ def separar_sem_protocolo(registros):
 def deduplicar(registros):
     """Regra 3 da política: mesmo protocolo = mesmo pagamento; vale a 2ª via.
     Campo vazio na via que venceu é completado com o que as outras cópias têm."""
-    ordenados = registros.sort_values(by=["protocolo", "via", "arquivo"], ascending=[True, False, True])
-    vencedor = ordenados.drop_duplicates(subset=["protocolo"], keep="first").set_index("protocolo")
+    ordenados = registros.sort_values(
+        by=["protocolo", "via", "arquivo"], ascending=[True, False, True]
+    )
+    vencedor = ordenados.drop_duplicates(subset=["protocolo"], keep="first").set_index(
+        "protocolo"
+    )
     vazio_vira_nulo = {campo: {"": np.nan} for campo in CAMPOS_DE_TEXTO}
-    pagamentos = ordenados.replace(vazio_vira_nulo).groupby("protocolo", sort=True).first()
+    pagamentos = (
+        ordenados.replace(vazio_vira_nulo).groupby("protocolo", sort=True).first()
+    )
     for campo in CAMPOS_DE_TEXTO:
         pagamentos[campo] = pagamentos[campo].fillna("")
     pagamentos["arquivo"] = vencedor["arquivo"]
     pagamentos["via"] = vencedor["via"]
-    pagamentos["valor_negativo"] = ordenados.groupby("protocolo")["valor_negativo"].any()
+    pagamentos["valor_negativo"] = ordenados.groupby("protocolo")[
+        "valor_negativo"
+    ].any()
     return pagamentos.reset_index()
 
 
@@ -94,7 +103,9 @@ def corrigir_datas(pagamentos, ano=ANO):
     precisa_corrigir = datas.isna() | (datas.dt.year != ano)
     datas_boas = datas.where(~precisa_corrigir)
     anterior, seguinte = datas_boas.ffill(), datas_boas.bfill()
-    pagamentos["data_corrigida"] = precisa_corrigir & (anterior.notna() | seguinte.notna())
+    pagamentos["data_corrigida"] = precisa_corrigir & (
+        anterior.notna() | seguinte.notna()
+    )
     pagamentos["data_incerta"] = precisa_corrigir & (anterior != seguinte)
     datas = datas.where(~precisa_corrigir, anterior.fillna(seguinte))
     pagamentos["data"] = datas.dt.strftime("%Y-%m-%d")
@@ -108,7 +119,9 @@ def marcar_valores(pagamentos):
     pagamentos["valor_ausente"] = pagamentos["valor"].isna()
     fornecedor = pagamentos["cnpj"].str.lstrip("0")
     mediana = pagamentos.groupby(fornecedor)["valor"].transform("median")
-    pagamentos["valor_suspeito"] = (pagamentos["valor"] >= 50 * mediana) & (pagamentos["valor"] % 1 == 0)
+    pagamentos["valor_suspeito"] = (pagamentos["valor"] >= 50 * mediana) & (
+        pagamentos["valor"] % 1 == 0
+    )
     return pagamentos
 
 
@@ -126,56 +139,73 @@ def normalizar_cc(cc_bruto, ccs_validos):
     return ""
 
 
-def fornecedores_parecidos(nomes, por_nome, corte=0.88):
-    """Nome digitado -> fornecedor do cadastro com nome parecido (ou None). Calcula uma vez por nome."""
-    nomes_do_cadastro = list(por_nome)
-    parecidos = {}
-    for nome in set(nomes) - set(por_nome) - {""}:
-        achado = get_close_matches(nome, nomes_do_cadastro, n=1, cutoff=corte)
-        parecidos[nome] = por_nome[achado[0]] if achado else None
-    return parecidos
-
-
-def centro_de_custo(cc_do_comprovante, fornecedor, cc_mais_comum_do_cnpj):
-    """CC do comprovante > CC padrão do fornecedor > CC mais frequente daquele CNPJ."""
-    if cc_do_comprovante:
-        return cc_do_comprovante
-    if fornecedor:
-        return fornecedor[2]
-    return cc_mais_comum_do_cnpj
-
-
-def cc_mais_comum_por_cnpj(pagamentos):
-    com_cc = pagamentos[(pagamentos["cc_norm"] != "") & (pagamentos["_chave_cnpj"] != "")]
-    return com_cc.groupby("_chave_cnpj")["cc_norm"].agg(lambda ccs: ccs.mode().iloc[0]).to_dict()
-
-
 def resolver_fornecedor_e_cc(pagamentos, planilhas):
-    """Acha o fornecedor no cadastro (por CNPJ, nome exato ou nome parecido) e decide o centro de custo."""
+    """Acha o fornecedor no cadastro (por CNPJ, nome exato ou nome parecido) e decide o centro de custo:
+    CC do comprovante > CC padrão do fornecedor > CC mais frequente daquele CNPJ."""
     area_por_cc = cadastro.area_por_centro_de_custo(planilhas["centros_de_custo"])
     por_cnpj = cadastro.fornecedores_por_cnpj(planilhas["fornecedores"])
     por_nome = cadastro.fornecedores_por_nome(planilhas["fornecedores"])
-
+    nomes_do_cadastro = list(por_nome)
     ccs_validos = set(area_por_cc)
 
     pagamentos = pagamentos.copy()
-    pagamentos["cc_norm"] = pagamentos["cc"].apply(lambda cc: normalizar_cc(cc, ccs_validos))
-    pagamentos["_chave_cnpj"] = pagamentos["cnpj"].apply(lambda cnpj: norm_cnpj(cnpj).lstrip("0"))
-    pagamentos["_nome"] = pagamentos["favorecido"].fillna("").astype(str).str.strip()
-    cc_mais_comum = cc_mais_comum_por_cnpj(pagamentos)
-    sem_cnpj_no_cadastro = ~pagamentos["_chave_cnpj"].isin(list(por_cnpj))
-    parecidos = fornecedores_parecidos(pagamentos.loc[sem_cnpj_no_cadastro, "_nome"].map(norm_text), por_nome)
+    pagamentos["cc_norm"] = pagamentos["cc"].apply(
+        lambda cc: normalizar_cc(cc, ccs_validos)
+    )
+    pagamentos["_chave_cnpj"] = pagamentos["cnpj"].apply(
+        lambda cnpj: norm_cnpj(cnpj).lstrip("0")
+    )
+    com_cc = pagamentos[
+        (pagamentos["cc_norm"] != "") & (pagamentos["_chave_cnpj"] != "")
+    ]
+    cc_mais_comum = (
+        com_cc.groupby("_chave_cnpj")["cc_norm"]
+        .agg(lambda ccs: ccs.mode().iloc[0])
+        .to_dict()
+    )
+    parecidos = {}  # nome digitado -> fornecedor do cadastro (evita repetir a busca)
+
+    def achar_no_cadastro(chave_cnpj, nome):
+        if chave_cnpj in por_cnpj:
+            return por_cnpj[chave_cnpj]
+        if nome in por_nome:
+            return por_nome[nome]
+        if not nome:
+            return None
+        if nome not in parecidos:
+            achado = get_close_matches(nome, nomes_do_cadastro, n=1, cutoff=0.88)
+            parecidos[nome] = por_nome.get(achado[0]) if achado else None
+        return parecidos[nome]
 
     def resolver_linha(linha):
-        nome = norm_text(linha["_nome"])
-        fornecedor = por_cnpj.get(linha["_chave_cnpj"]) or por_nome.get(nome) or parecidos.get(nome)
-        cc = centro_de_custo(linha["cc_norm"], fornecedor, cc_mais_comum.get(linha["_chave_cnpj"], ""))
-        razao_social, cnpj = fornecedor[:2] if fornecedor else (linha["_nome"], norm_cnpj(linha["cnpj"]))
-        return pd.Series([cc, cnpj, razao_social, norm_text(razao_social)])
+        favorecido = str(linha["favorecido"] or "").strip()
+        fornecedor = achar_no_cadastro(linha["_chave_cnpj"], norm_text(favorecido))
+        if linha["cc_norm"]:
+            cc = linha["cc_norm"]
+            origem = "comprovante"
+        elif fornecedor:
+            cc = fornecedor[2]
+            origem = (
+                "cadastro"
+                if (
+                    linha["_chave_cnpj"] in por_cnpj
+                    or norm_text(favorecido) in por_nome
+                )
+                else "cadastro_aproximado"
+            )
+        else:
+            cc = cc_mais_comum.get(linha["_chave_cnpj"], "")
+            origem = "frequencia" if cc else "desconhecido"
+        razao_social, cnpj = (
+            (fornecedor[0], fornecedor[1])
+            if fornecedor
+            else (favorecido, norm_cnpj(linha["cnpj"]))
+        )
+        return pd.Series([cc, origem, cnpj, razao_social, norm_text(razao_social)])
 
-    novas = ["cc_resolvido", "cnpj_canonico", "fav_canonico", "fav_norm"]
+    novas = ["cc_resolvido", "cc_origem", "cnpj_canonico", "fav_canonico", "fav_norm"]
     pagamentos[novas] = pagamentos.apply(resolver_linha, axis=1)
-    return pagamentos.drop(columns=["_chave_cnpj", "_nome"])
+    return pagamentos.drop(columns="_chave_cnpj")
 
 
 def marcar_datas_suspeitas(pagamentos, ano=ANO):
@@ -188,11 +218,15 @@ def marcar_datas_suspeitas(pagamentos, ano=ANO):
 def conferir(pagamentos, ccs_validos, ano=ANO):
     """Não muda nada: só para o pipeline se algo que não pode acontecer aconteceu."""
     datas = pd.to_datetime(pagamentos["data"], errors="coerce")
-    assert pagamentos["protocolo"].is_unique, "protocolo duplicado depois da deduplicação"
-    assert (pagamentos["cc_resolvido"] != "").all(), "ficou pagamento sem centro de custo"
-    assert pagamentos["cc_resolvido"].isin(ccs_validos).all(), "CC fora do cadastro"
-    assert pagamentos["valor"].dropna().gt(0).all(), "valor não positivo"
-    assert (datas.dt.year == ano).all(), "sobrou data fora do ano"
+    if not pagamentos["protocolo"].is_unique:
+        raise ValueError("protocolo duplicado depois da deduplicação")
+    cc_conhecidos = pagamentos["cc_resolvido"].ne("")
+    if not pagamentos.loc[cc_conhecidos, "cc_resolvido"].isin(ccs_validos).all():
+        raise ValueError("CC fora do cadastro")
+    if not pagamentos["valor"].dropna().gt(0).all():
+        raise ValueError("valor não positivo")
+    if not (datas.dt.year == ano).all():
+        raise ValueError("sobrou data fora do ano")
     return pagamentos
 
 
@@ -214,7 +248,10 @@ def medir_duplicatas(com_protocolo, deduplicados):
     por_protocolo = (
         com_protocolo.dropna(subset=["valor"])
         .groupby("protocolo")
-        .agg(n_valor=("valor", "nunique"), n_cnpj=("cnpj", lambda cnpjs: cnpjs[cnpjs != ""].nunique()))
+        .agg(
+            n_valor=("valor", "nunique"),
+            n_cnpj=("cnpj", lambda cnpjs: cnpjs[cnpjs != ""].nunique()),
+        )
     )
     com_conflito = (por_protocolo["n_valor"] > 1) | (por_protocolo["n_cnpj"] > 1)
     return {
@@ -231,7 +268,9 @@ def medir_correcoes(pagamentos, ano=ANO):
         "valor_negativo_corrigido": int(pagamentos["valor_negativo"].sum()),
         "valor_ausente": int(pagamentos["valor_ausente"].sum()),
         "valor_suspeito_centavos": int(pagamentos["valor_suspeito"].sum()),
-        "datas_originais_fora_de_2026": int((original.notna() & (original != ano)).sum()),
+        "datas_originais_fora_de_2026": int(
+            (original.notna() & (original != ano)).sum()
+        ),
         "pagamentos_unicos": len(pagamentos),
     }
 
@@ -272,5 +311,7 @@ def salvar(pagamentos, descartados, qualidade, pasta):
     pagamentos.to_pickle(os.path.join(pasta, "pagamentos_consolidados.pkl"))
     pagamentos.to_csv(os.path.join(pasta, "pagamentos_consolidados.csv"), index=False)
     descartados.to_csv(os.path.join(pasta, "registros_descartados.csv"), index=False)
-    numeros = {nome: valor for nome, valor in qualidade.items() if not isinstance(valor, list)}
+    numeros = {
+        nome: valor for nome, valor in qualidade.items() if not isinstance(valor, list)
+    }
     pd.Series(numeros, name="ocorrencias").to_csv(os.path.join(pasta, "qa_resumo.csv"))

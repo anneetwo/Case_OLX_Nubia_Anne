@@ -37,7 +37,8 @@ def _dados_fornecedor(linha):
 def fornecedores_por_nome(fornecedores):
     """Nome normalizado -> (razão social, CNPJ, CC padrão)."""
     return {
-        norm_text(linha["razao_social"]): _dados_fornecedor(linha) for _, linha in fornecedores.iterrows()
+        norm_text(linha["razao_social"]): _dados_fornecedor(linha)
+        for _, linha in fornecedores.iterrows()
     }
 
 
@@ -53,10 +54,14 @@ def fornecedores_por_cnpj(fornecedores):
 def solicitantes_por_email(solicitantes):
     """E-mail em minúsculas -> (nome, área)."""
     return {
-        str(linha["email"]).lower(): (linha["nome"], linha["area"]) for _, linha in solicitantes.iterrows()
+        str(linha["email"]).lower(): (linha["nome"], linha["area"])
+        for _, linha in solicitantes.iterrows()
     }
 
 
 def solicitantes_por_slack(solicitantes):
     """ID do Slack -> (nome, área)."""
-    return {str(linha["id_slack"]): (linha["nome"], linha["area"]) for _, linha in solicitantes.iterrows()}
+    return {
+        str(linha["id_slack"]): (linha["nome"], linha["area"])
+        for _, linha in solicitantes.iterrows()
+    }

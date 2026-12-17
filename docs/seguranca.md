@@ -72,3 +72,8 @@ e o que faz cada um não acontecer. Todos têm teste em `testes/test_seguranca.p
   o jurídico, de acordo com a LGPD.
 - Começar com uma pessoa aprovando todos os envios nas primeiras semanas e só depois deixar os envios diretos
   saírem sozinhos.
+
+
+## Nota da revisão
+
+A origem do centro de custo é registrada; CC inferido por frequência, cadastro aproximado ou desconhecido bloqueia envio. O indicador interno de liberação distingue a previsão de envio da revisão humana. Identidade real deve ser autenticada pelo canal e verificada novamente antes de anexar qualquer documento. O mascaramento por regex não garante anonimização integral do texto livre.

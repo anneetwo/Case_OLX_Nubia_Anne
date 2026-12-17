@@ -29,7 +29,11 @@ def cadastro_xlsx(tmp_path):
                     "Cais Comércio ME",
                     "Folha de pagamento - Colaboradores",
                 ],
-                "cnpj": ["99.300.001/0001-00", "99.300.002/0001-00", "99.122.222/0001-00"],
+                "cnpj": [
+                    "99.300.001/0001-00",
+                    "99.300.002/0001-00",
+                    "99.122.222/0001-00",
+                ],
                 "centro_custo_padrao": ["CC-TEC-01", "CC-MKT-01", "CC-RH-02"],
             }
         ).to_excel(w, sheet_name="fornecedores", index=False)
@@ -44,7 +48,17 @@ def cadastro_xlsx(tmp_path):
     return str(path)
 
 
-def pagamento(protocolo, data, valor, fav, cc, conta="341/0597/14725-1", forma="PIX", via=1, **extra):
+def pagamento(
+    protocolo,
+    data,
+    valor,
+    fav,
+    cc,
+    conta="341/0597/14725-1",
+    forma="PIX",
+    via=1,
+    **extra,
+):
     from src.texto import norm_text
 
     base = {
@@ -79,8 +93,20 @@ def pagamento(protocolo, data, valor, fav, cc, conta="341/0597/14725-1", forma="
 def pagamentos():
     return pd.DataFrame(
         [
-            pagamento("PAG-2026-000001", "2026-03-10", 1500.00, "Vanguarda Tecnologia Ltda", "CC-TEC-01"),
-            pagamento("PAG-2026-000002", "2026-03-20", 2500.00, "Vanguarda Tecnologia Ltda", "CC-TEC-01"),
+            pagamento(
+                "PAG-2026-000001",
+                "2026-03-10",
+                1500.00,
+                "Vanguarda Tecnologia Ltda",
+                "CC-TEC-01",
+            ),
+            pagamento(
+                "PAG-2026-000002",
+                "2026-03-20",
+                2500.00,
+                "Vanguarda Tecnologia Ltda",
+                "CC-TEC-01",
+            ),
             pagamento(
                 "PAG-2026-000003",
                 "2026-04-05",
@@ -91,7 +117,11 @@ def pagamentos():
                 forma="Boleto",
             ),
             pagamento(
-                "PAG-2026-000004", "2026-07-05", 1292830.71, "Folha de pagamento - Colaboradores", "CC-RH-02"
+                "PAG-2026-000004",
+                "2026-07-05",
+                1292830.71,
+                "Folha de pagamento - Colaboradores",
+                "CC-RH-02",
             ),
         ]
     )
