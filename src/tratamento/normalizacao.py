@@ -1,4 +1,5 @@
 """Funções de normalização de campos (protocolo, data, valor, CNPJ, texto) e máscara de conta (regra 4)."""
+
 import re
 from datetime import datetime, timedelta
 
@@ -8,10 +9,31 @@ import pandas as pd
 from ..texto import norm_cnpj, norm_text, strip_accents  # noqa: F401 (usadas também por quem importa daqui)
 
 MESES_PT = {
-    "jan": 1, "janeiro": 1, "fev": 2, "fevereiro": 2, "mar": 3, "marco": 3, "março": 3,
-    "abr": 4, "abril": 4, "mai": 5, "maio": 5, "jun": 6, "junho": 6,
-    "jul": 7, "julho": 7, "ago": 8, "agosto": 8, "set": 9, "setembro": 9,
-    "out": 10, "outubro": 10, "nov": 11, "novembro": 11, "dez": 12, "dezembro": 12,
+    "jan": 1,
+    "janeiro": 1,
+    "fev": 2,
+    "fevereiro": 2,
+    "mar": 3,
+    "marco": 3,
+    "março": 3,
+    "abr": 4,
+    "abril": 4,
+    "mai": 5,
+    "maio": 5,
+    "jun": 6,
+    "junho": 6,
+    "jul": 7,
+    "julho": 7,
+    "ago": 8,
+    "agosto": 8,
+    "set": 9,
+    "setembro": 9,
+    "out": 10,
+    "outubro": 10,
+    "nov": 11,
+    "novembro": 11,
+    "dez": 12,
+    "dezembro": 12,
 }
 
 
@@ -34,7 +56,11 @@ def valor_com_sinal(valor):
         return None
     if "," in texto and "." in texto:
         # o separador que aparece por último é o decimal
-        texto = texto.replace(".", "").replace(",", ".") if texto.rfind(",") > texto.rfind(".") else texto.replace(",", "")
+        texto = (
+            texto.replace(".", "").replace(",", ".")
+            if texto.rfind(",") > texto.rfind(".")
+            else texto.replace(",", "")
+        )
     elif "," in texto:
         texto = texto.replace(",", ".")
     try:
@@ -50,7 +76,11 @@ def parse_valor(bruto):
 
 
 def parse_data(bruto):
-    if bruto is None or isinstance(bruto, bool) or (isinstance(bruto, float) and np.isnan(bruto)):
+    if (
+        bruto is None
+        or isinstance(bruto, bool)
+        or (isinstance(bruto, float) and np.isnan(bruto))
+    ):
         return None
     if isinstance(bruto, (datetime, pd.Timestamp)):
         return bruto.strftime("%Y-%m-%d")
@@ -64,13 +94,15 @@ def parse_data(bruto):
             data = datetime(1899, 12, 30) + timedelta(days=int(float(texto)))
             if 2020 <= data.year <= 2030:
                 return data.strftime("%Y-%m-%d")
-        except Exception:
-            pass
+        except (ValueError, TypeError, OverflowError):
+            pass  # tenta os formatos seguintes
 
     partes = re.match(r"^(\d{4})-(\d{1,2})-(\d{1,2})", texto)
     if partes:
         try:
-            return datetime(int(partes.group(1)), int(partes.group(2)), int(partes.group(3))).strftime("%Y-%m-%d")
+            return datetime(
+                int(partes.group(1)), int(partes.group(2)), int(partes.group(3))
+            ).strftime("%Y-%m-%d")
         except ValueError:
             return None
 
@@ -78,7 +110,9 @@ def parse_data(bruto):
     if partes:
         ano = int(partes.group(3)) + (2000 if int(partes.group(3)) < 100 else 0)
         try:
-            return datetime(ano, int(partes.group(2)), int(partes.group(1))).strftime("%Y-%m-%d")
+            return datetime(ano, int(partes.group(2)), int(partes.group(1))).strftime(
+                "%Y-%m-%d"
+            )
         except ValueError:
             return None
 

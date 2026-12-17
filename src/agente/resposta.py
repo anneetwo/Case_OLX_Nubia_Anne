@@ -6,16 +6,21 @@ Regras que a resposta segue:
 - nunca mostra a conta inteira (só os 4 últimos dígitos) nem o código de barras do boleto (regra 4);
 - quando pergunta ou escala, não mostra nada do pagamento, porque ainda não sei se a pessoa pode ver.
 """
+
 import re
 
 import pandas as pd
 
+from ..texto import NOME_MES, strip_accents
 from .parametros import DIGITOS_CONTA, MAX_LINHAS_RESPOSTA
 from .seguranca import limpar_texto_pedido
-from ..texto import NOME_MES, strip_accents
 from .tipos import Campos, Decisao
 
-O_QUE_FALTA = {"data ou valor": "a data ou o valor", "valor": "o valor", "data": "a data"}
+O_QUE_FALTA = {
+    "data ou valor": "a data ou o valor",
+    "valor": "o valor",
+    "data": "a data",
+}
 
 
 def formatar_valor(valor):
@@ -64,7 +69,11 @@ def rascunho(decisao: Decisao) -> str:
         forma = forma_pagamento(pagamento["forma"], pagamento["conta"])
         fornecedor = str(pagamento["fav_canonico"]).rstrip(".")
         valor = formatar_valor(pagamento["valor"])
-        quanto = f"no valor de {valor}" if valor else "(o valor não aparece no nosso registro)"
+        quanto = (
+            f"no valor de {valor}"
+            if valor
+            else "(o valor não aparece no nosso registro)"
+        )
         linhas = [
             f"{oi} Segue o comprovante do pagamento para a {fornecedor}.",
             f"Foi feito em {formatar_data(pagamento['data'])}, {quanto} ({destino_mascarado(pagamento['conta'], forma)}).",
@@ -73,9 +82,16 @@ def rascunho(decisao: Decisao) -> str:
         ]
     elif acao == "pedir_informacao":
         info: Campos | dict = decisao.get("info") or {}
-        if motivo == "sem_identificacao":
-            linhas = [f"{oi} Para eu achar o comprovante, preciso de um pouco mais de informação.",
-                      "Você me passa o nome do fornecedor, a data e o valor do pagamento?"]
+        if motivo == "campo_invalido":
+            linhas = [
+                f"{oi} Não consegui validar {O_QUE_FALTA.get(decisao.get('falta', ''), 'a data ou o valor')}.",
+                "Você pode confirmar essa informação?",
+            ]
+        elif motivo == "sem_identificacao":
+            linhas = [
+                f"{oi} Para eu achar o comprovante, preciso de um pouco mais de informação.",
+                "Você me passa o nome do fornecedor, a data e o valor do pagamento?",
+            ]
         else:
             if info.get("folha"):
                 quem = "a folha"
@@ -89,15 +105,23 @@ def rascunho(decisao: Decisao) -> str:
                 quando = f" em {NOME_MES[mes]}"
             elif data:
                 quando = f" em {formatar_data(data)}"
-            linhas = [f"{oi} Achei {decisao.get('n_candidatos')} pagamentos para {quem}{quando}.",
-                      f"Você consegue me passar {O_QUE_FALTA.get(decisao.get('falta', ''), 'a data ou o valor')} do que você precisa? "
-                      "Assim eu te mando o comprovante certo."]
+            linhas = [
+                f"{oi} Preciso confirmar o pagamento para {quem}{quando}.",
+                (
+                    f"Você consegue me passar {O_QUE_FALTA.get(decisao.get('falta', ''), 'a data ou o valor')} do que você precisa? "
+                    "Assim eu te mando o comprovante certo."
+                ),
+            ]
     else:
         if motivo == "sem_comprovante":
-            linhas = [f"{oi} Procurei aqui e não encontrei nenhum comprovante que bata com o seu pedido.",
-                      "Passei para o pessoal do financeiro dar uma olhada, e eles te respondem em breve."]
+            linhas = [
+                f"{oi} Procurei aqui e não encontrei nenhum comprovante que bata com o seu pedido.",
+                "O Financeiro vai analisar o pedido e retornar assim que possível.",
+            ]
         else:
-            linhas = [f"{oi} Esse comprovante precisa passar pelo financeiro antes de ser enviado.",
-                      "Já encaminhei para eles, e logo alguém te retorna."]
+            linhas = [
+                f"{oi} Esse comprovante precisa passar pelo financeiro antes de ser enviado.",
+                "O Financeiro vai analisar o pedido e retornar assim que possível.",
+            ]
     assert len(linhas) <= MAX_LINHAS_RESPOSTA
     return "\n".join(linhas)

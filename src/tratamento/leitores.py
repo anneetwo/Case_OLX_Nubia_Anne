@@ -4,26 +4,42 @@ Todos devolvem dicionários com as mesmas chaves (ver `novo_registro`) e, junto,
 aconteceu na leitura (layouts, correções, linhas perdidas), que alimentam o relatório de qualidade de dados.
 Cada leitor devolve as próprias contagens; nada fica guardado em variável global.
 """
+
 import glob
 import html
-from collections import Counter
 import os
 import re
 import xml.etree.ElementTree as ET
+from collections import Counter
 
-import numpy as np
 import openpyxl
 import pandas as pd
 
-from .normalizacao import (norm_cnpj, norm_protocolo, parse_data, parse_valor, parse_via,
-                           valor_com_sinal)
+from .normalizacao import (
+    norm_cnpj,
+    norm_protocolo,
+    parse_data,
+    parse_valor,
+    parse_via,
+    valor_com_sinal,
+)
 
 CONTAGENS_ZERADAS = {
-    "xml_v1": 0, "xml_v2": 0, "xml_ampersand_corrigido": 0, "xml_quebrado_regex": 0,
+    "xml_v1": 0,
+    "xml_v2": 0,
+    "xml_ampersand_corrigido": 0,
+    "xml_quebrado_regex": 0,
     "xml_regex_registros": 0,
-    "txt_ponto_virgula": 0, "txt_pipe": 0, "txt_largura_fixa": 0, "txt_latin1": 0,
-    "excel_abas_lidas": 0, "excel_abas_aux_ignoradas": 0, "excel_datas_serial": 0,
-    "linhas_total_ignoradas": 0, "txt_linhas_recuperadas_regex": 0, "txt_linhas_perdidas": 0,
+    "txt_ponto_virgula": 0,
+    "txt_pipe": 0,
+    "txt_largura_fixa": 0,
+    "txt_latin1": 0,
+    "excel_abas_lidas": 0,
+    "excel_abas_aux_ignoradas": 0,
+    "excel_datas_serial": 0,
+    "linhas_total_ignoradas": 0,
+    "txt_linhas_recuperadas_regex": 0,
+    "txt_linhas_perdidas": 0,
     "txt_pipe_campo_vazio_extra": 0,
 }
 
@@ -38,22 +54,31 @@ def ler_texto(path):
         return raw.decode("latin-1", errors="replace"), True
 
 
-def novo_registro(protocolo, data, valor, favorecido, cnpj, cc, forma, conta, via, arquivo):
+def novo_registro(
+    protocolo, data, valor, favorecido, cnpj, cc, forma, conta, via, arquivo
+):
     # valor negativo: guardo o valor absoluto e marco, em vez de perder o pagamento
     bruto = valor_com_sinal(valor)
     negativo = bruto is not None and bruto < 0
     return {
-        "protocolo": norm_protocolo(protocolo), "data": parse_data(data),
+        "protocolo": norm_protocolo(protocolo),
+        "data": parse_data(data),
         "valor": abs(bruto) if negativo else parse_valor(valor),
-        "favorecido": html.unescape(str(favorecido or "")).strip(), "cnpj": norm_cnpj(cnpj),
-        "cc": str(cc or "").strip().upper(), "forma": str(forma or "").strip(),
-        "conta": conta, "via": via, "arquivo": arquivo, "valor_negativo": negativo,
+        "favorecido": html.unescape(str(favorecido or "")).strip(),
+        "cnpj": norm_cnpj(cnpj),
+        "cc": str(cc or "").strip().upper(),
+        "forma": str(forma or "").strip(),
+        "conta": conta,
+        "via": via,
+        "arquivo": arquivo,
+        "valor_negativo": negativo,
     }
 
 
 def eh_linha_total(primeiro_campo):
     # rodapés de totalização ("TOTAL|1000|8687295.26") não são pagamentos
     return str(primeiro_campo or "").strip().upper() == "TOTAL"
+
 
 def registro_xml_v1(elem, fname):
     fav_el = elem.find("favorecido")
@@ -64,11 +89,17 @@ def registro_xml_v1(elem, fname):
     else:
         conta = f"BOL:{cb.strip()}" if cb else ""
     return novo_registro(
-        elem.findtext("protocolo"), elem.findtext("dataPagamento"), elem.findtext("valor"),
+        elem.findtext("protocolo"),
+        elem.findtext("dataPagamento"),
+        elem.findtext("valor"),
         fav_el.findtext("nome") if fav_el is not None else "",
         fav_el.findtext("cnpj") if fav_el is not None else "",
-        elem.findtext("centroCusto"), elem.findtext("tipo"), conta,
-        2 if elem.find("segundaVia") is not None else 1, fname)
+        elem.findtext("centroCusto"),
+        elem.findtext("tipo"),
+        conta,
+        2 if elem.find("segundaVia") is not None else 1,
+        fname,
+    )
 
 
 def registro_xml_v2(elem, fname):
@@ -80,11 +111,17 @@ def registro_xml_v2(elem, fname):
     else:
         conta = f"BOL:{cb.strip()}" if cb else ""
     return novo_registro(
-        elem.attrib.get("protocolo", ""), elem.attrib.get("data", ""), elem.attrib.get("vlr", ""),
+        elem.attrib.get("protocolo", ""),
+        elem.attrib.get("data", ""),
+        elem.attrib.get("vlr", ""),
         (fav_el.text or "") if fav_el is not None else "",
         fav_el.attrib.get("cnpj", "") if fav_el is not None else "",
-        elem.findtext("CC"), elem.attrib.get("forma", ""), conta,
-        parse_via(elem.attrib.get("via", "1")), fname)
+        elem.findtext("CC"),
+        elem.attrib.get("forma", ""),
+        conta,
+        parse_via(elem.attrib.get("via", "1")),
+        fname,
+    )
 
 
 def xml_regex(text, fname):
@@ -94,9 +131,11 @@ def xml_regex(text, fname):
     flags = re.DOTALL | re.IGNORECASE
 
     for blk in re.findall(r"<pagamento\b[^>]*>(.*?)</pagamento>", text, flags=flags):
-        def tag(t):
+
+        def tag(t, blk=blk):
             m = re.search(rf"<{t}\b[^>]*>(.*?)</{t}>", blk, flags=flags)
             return m.group(1).strip() if m else ""
+
         fav_blk = tag("favorecido")
         nome = re.search(r"<nome>(.*?)</nome>", fav_blk, flags=flags)
         cnpj = re.search(r"<cnpj>(.*?)</cnpj>", fav_blk, flags=flags)
@@ -107,16 +146,29 @@ def xml_regex(text, fname):
             conta = f"{a.get('banco', '')}/{a.get('agencia', '')}/{a.get('conta', '')}"
         elif tag("codigoBarras"):
             conta = f"BOL:{tag('codigoBarras')}"
-        regs.append(novo_registro(
-            tag("protocolo"), tag("dataPagamento"), tag("valor"),
-            nome.group(1).strip() if nome else "", cnpj.group(1) if cnpj else "",
-            tag("centroCusto"), tag("tipo"), conta,
-            2 if re.search(r"<segundaVia\b", blk, re.IGNORECASE) else 1, fname))
+        regs.append(
+            novo_registro(
+                tag("protocolo"),
+                tag("dataPagamento"),
+                tag("valor"),
+                nome.group(1).strip() if nome else "",
+                cnpj.group(1) if cnpj else "",
+                tag("centroCusto"),
+                tag("tipo"),
+                conta,
+                2 if re.search(r"<segundaVia\b", blk, re.IGNORECASE) else 1,
+                fname,
+            )
+        )
 
-    for attr_str, blk in re.findall(r"<registro\b([^>]*)>(.*?)</registro>", text, flags=flags):
+    for attr_str, blk in re.findall(
+        r"<registro\b([^>]*)>(.*?)</registro>", text, flags=flags
+    ):
         a = attrs_de(attr_str)
         fav_m = re.search(r"<Fav\b([^>]*)>(.*?)</Fav>", blk, flags=flags)
-        cnpj_m = re.search(r'cnpj=["\']([^"\']*)["\']', fav_m.group(1)) if fav_m else None
+        cnpj_m = (
+            re.search(r'cnpj=["\']([^"\']*)["\']', fav_m.group(1)) if fav_m else None
+        )
         cc_m = re.search(r"<CC>(.*?)</CC>", blk, flags=flags)
         cd = re.search(r"<Conta\b([^>]*)>", blk, flags=re.IGNORECASE)
         cb = re.search(r"<CodBarras>(.*?)</CodBarras>", blk, flags=flags)
@@ -126,11 +178,20 @@ def xml_regex(text, fname):
             conta = f"{c.get('b', '')}/{c.get('a', '')}/{c.get('c', '')}"
         elif cb:
             conta = f"BOL:{cb.group(1).strip()}"
-        regs.append(novo_registro(
-            a.get("protocolo", ""), a.get("data", ""), a.get("vlr", ""),
-            fav_m.group(2).strip() if fav_m else "", cnpj_m.group(1) if cnpj_m else "",
-            cc_m.group(1).strip() if cc_m else "", a.get("forma", ""), conta,
-            parse_via(a.get("via", "1")), fname))
+        regs.append(
+            novo_registro(
+                a.get("protocolo", ""),
+                a.get("data", ""),
+                a.get("vlr", ""),
+                fav_m.group(2).strip() if fav_m else "",
+                cnpj_m.group(1) if cnpj_m else "",
+                cc_m.group(1).strip() if cc_m else "",
+                a.get("forma", ""),
+                conta,
+                parse_via(a.get("via", "1")),
+                fname,
+            )
+        )
     return regs
 
 
@@ -142,12 +203,14 @@ def ler_xml(path):
     try:
         root = ET.fromstring(text)
     except ET.ParseError:
-        corrigido = re.sub(r"&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)", "&amp;", text)
+        corrigido = re.sub(
+            r"&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)", "&amp;", text
+        )
         corrigido = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", corrigido)
         try:
             root = ET.fromstring(corrigido)
             contagens["xml_ampersand_corrigido"] += 1
-        except ET.ParseError as e:
+        except ET.ParseError:
             contagens["xml_quebrado_regex"] += 1
             return [], xml_regex(text, fname), contagens
 
@@ -161,6 +224,7 @@ def ler_xml(path):
             contagens["xml_v2"] += 1
             regs.append(registro_xml_v2(elem, fname))
     return regs, [], contagens
+
 
 RE_PROT = re.compile(r"PAG-?\d{4}-?\d{6}")
 RE_CNPJ = re.compile(r"\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}")
@@ -186,30 +250,58 @@ def ler_linha_por_regex(linha, fname):
             valor = None
         data = largura_fixa.group(1)
         fav = re.split(r"\s{2,}|CC-", resto)[0].strip()
-        return novo_registro(prot.group(0), f"{data[0:4]}-{data[4:6]}-{data[6:8]}", valor, fav, largura_fixa.group(3),
-                             cc.group(0) if cc else "", "", "", 1, fname)
+        return novo_registro(
+            prot.group(0),
+            f"{data[0:4]}-{data[4:6]}-{data[6:8]}",
+            valor,
+            fav,
+            largura_fixa.group(3),
+            cc.group(0) if cc else "",
+            "",
+            "",
+            1,
+            fname,
+        )
 
     resto = linha
     achados = {}
-    for nome, rx in [("protocolo", RE_PROT), ("cnpj", RE_CNPJ), ("conta", RE_CONTA),
-                     ("data", RE_DATA), ("cc", RE_CC)]:
+    for nome, rx in [
+        ("protocolo", RE_PROT),
+        ("cnpj", RE_CNPJ),
+        ("conta", RE_CONTA),
+        ("data", RE_DATA),
+        ("cc", RE_CC),
+    ]:
         achado = rx.search(resto)
         achados[nome] = achado.group(0) if achado else ""
         if achado:
-            resto = resto[:achado.start()] + ";" + resto[achado.end():]
+            resto = resto[: achado.start()] + ";" + resto[achado.end() :]
     if not achados["protocolo"]:
         return None
     valor_achado = RE_VALOR.search(resto)
     if valor_achado:
-        resto = resto[:valor_achado.start()] + ";" + resto[valor_achado.end():]
-    pedacos = [pedaco.strip() for pedaco in re.split(r"[;|]", resto.replace("R$", "")) if pedaco.strip()]
+        resto = resto[: valor_achado.start()] + ";" + resto[valor_achado.end() :]
+    pedacos = [
+        pedaco.strip()
+        for pedaco in re.split(r"[;|]", resto.replace("R$", ""))
+        if pedaco.strip()
+    ]
     texto = [pedaco for pedaco in pedacos if re.search(r"[A-Za-zÀ-ú]{3}", pedaco)]
     fav = max(texto, key=len) if texto else ""
     formas = [pedaco for pedaco in texto if pedaco != fav]
     via = 2 if re.search(r"[;|]2\s*$", linha) else 1
-    return novo_registro(achados["protocolo"], achados["data"], valor_achado.group(0) if valor_achado else None, fav,
-                         achados["cnpj"], achados["cc"], formas[0] if formas else "", achados["conta"],
-                         via, fname)
+    return novo_registro(
+        achados["protocolo"],
+        achados["data"],
+        valor_achado.group(0) if valor_achado else None,
+        fav,
+        achados["cnpj"],
+        achados["cc"],
+        formas[0] if formas else "",
+        achados["conta"],
+        via,
+        fname,
+    )
 
 
 def ler_txt(path):
@@ -241,10 +333,14 @@ def ler_txt(path):
             if eh_linha_total(campos[0]):
                 contagens["linhas_total_ignoradas"] += 1
             elif campos[0].strip().lower() == "protocolo":
-                continue                                   # cabeçalho repetido no meio do arquivo
+                continue  # cabeçalho repetido no meio do arquivo
             elif len(campos) == 9:
                 # protocolo;data;valor;favorecido;cnpj;centro_custo;forma;conta_destino;via
-                regs.append(novo_registro(*campos[:7], campos[7].strip(), parse_via(campos[8]), fname))
+                regs.append(
+                    novo_registro(
+                        *campos[:7], campos[7].strip(), parse_via(campos[8]), fname
+                    )
+                )
             else:
                 regs.append(por_regex(linha))
     elif "|" in primeira:
@@ -262,39 +358,80 @@ def ler_txt(path):
             if len(campos) == 9:
                 # data|favorecido|cnpj|valor|forma|centro_custo|protocolo|via|conta_destino
                 data, favorecido, cnpj, valor, forma, cc, protocolo, via, conta = campos
-                regs.append(novo_registro(protocolo, data, valor, favorecido, cnpj, cc, forma, conta.strip(),
-                                          parse_via(via), fname))
+                regs.append(
+                    novo_registro(
+                        protocolo,
+                        data,
+                        valor,
+                        favorecido,
+                        cnpj,
+                        cc,
+                        forma,
+                        conta.strip(),
+                        parse_via(via),
+                        fname,
+                    )
+                )
             else:
                 regs.append(por_regex(linha))
     else:
         contagens["txt_largura_fixa"] += 1
         for linha in linhas:
             if len(linha) < 103:
-                regs.append(por_regex(linha))   # linha cortada ou desalinhada
+                regs.append(por_regex(linha))  # linha cortada ou desalinhada
                 continue
             try:
                 valor = int(linha[8:21]) / 100.0
             except ValueError:
                 valor = None
             data = f"{linha[0:4]}-{linha[4:6]}-{linha[6:8]}"
-            regs.append(novo_registro(linha[85:99].strip(), data, valor, linha[35:75].strip(), linha[21:35],
-                                      linha[75:85].strip(), linha[99:102].strip(), "",
-                                      parse_via(linha[102:103].strip()), fname))
+            regs.append(
+                novo_registro(
+                    linha[85:99].strip(),
+                    data,
+                    valor,
+                    linha[35:75].strip(),
+                    linha[21:35],
+                    linha[75:85].strip(),
+                    linha[99:102].strip(),
+                    "",
+                    parse_via(linha[102:103].strip()),
+                    fname,
+                )
+            )
 
     # linhas que nem a regex conseguiu ler (sem protocolo)
     contagens["txt_linhas_perdidas"] += sum(registro is None for registro in regs)
     return [registro for registro in regs if registro is not None], contagens
 
+
 HEADER_MAP = {
-    "protocolo": "protocolo", "id": "protocolo",
-    "data": "data", "dt. pagamento": "data", "data_pgto": "data",
-    "valor": "valor", "valor (r$)": "valor", "vlr": "valor",
-    "favorecido": "favorecido", "fornecedor": "favorecido", "razao_social": "favorecido",
-    "cnpj": "cnpj", "cnpj/cpf": "cnpj",
-    "centro de custo": "cc", "c. custo": "cc", "cc": "cc",
-    "forma": "forma", "meio de pagamento": "forma", "tipo": "forma",
-    "conta destino": "conta", "dados bancários": "conta", "dados bancarios": "conta", "destino": "conta",
-    "via": "via", "emissão": "via", "emissao": "via",
+    "protocolo": "protocolo",
+    "id": "protocolo",
+    "data": "data",
+    "dt. pagamento": "data",
+    "data_pgto": "data",
+    "valor": "valor",
+    "valor (r$)": "valor",
+    "vlr": "valor",
+    "favorecido": "favorecido",
+    "fornecedor": "favorecido",
+    "razao_social": "favorecido",
+    "cnpj": "cnpj",
+    "cnpj/cpf": "cnpj",
+    "centro de custo": "cc",
+    "c. custo": "cc",
+    "cc": "cc",
+    "forma": "forma",
+    "meio de pagamento": "forma",
+    "tipo": "forma",
+    "conta destino": "conta",
+    "dados bancários": "conta",
+    "dados bancarios": "conta",
+    "destino": "conta",
+    "via": "via",
+    "emissão": "via",
+    "emissao": "via",
 }
 
 
@@ -314,8 +451,11 @@ def ler_excel(path):
         for i, row in enumerate(linhas):
             if i > 10:
                 break
-            mapa = {HEADER_MAP[str(c).strip().lower()]: j for j, c in enumerate(row)
-                    if c is not None and str(c).strip().lower() in HEADER_MAP}
+            mapa = {
+                HEADER_MAP[str(c).strip().lower()]: j
+                for j, c in enumerate(row)
+                if c is not None and str(c).strip().lower() in HEADER_MAP
+            }
             if len(mapa) >= 6 and "protocolo" in mapa:
                 col_idx = mapa
                 break
@@ -326,16 +466,38 @@ def ler_excel(path):
         for row in linhas:
             if not row or all(v is None for v in row):
                 continue
-            if "protocolo" in col_idx and col_idx["protocolo"] < len(row) and eh_linha_total(row[col_idx["protocolo"]]):
-                contagens["linhas_total_ignoradas"] += 1      # rodapé "TOTAL" da aba
+            if (
+                "protocolo" in col_idx
+                and col_idx["protocolo"] < len(row)
+                and eh_linha_total(row[col_idx["protocolo"]])
+            ):
+                contagens["linhas_total_ignoradas"] += 1  # rodapé "TOTAL" da aba
                 continue
-            pega = lambda nome: row[col_idx[nome]] if nome in col_idx and col_idx[nome] < len(row) else None
+
+            def pega(nome, row=row, col_idx=col_idx):
+                return (
+                    row[col_idx[nome]]
+                    if nome in col_idx and col_idx[nome] < len(row)
+                    else None
+                )
+
             bruto = pega("data")
             if isinstance(bruto, (int, float)) and not isinstance(bruto, bool):
                 contagens["excel_datas_serial"] += 1
-            regs.append(novo_registro(pega("protocolo"), bruto, pega("valor"), pega("favorecido"),
-                                      pega("cnpj"), pega("cc"), pega("forma"),
-                                      str(pega("conta") or "").strip(), parse_via(pega("via")), fname))
+            regs.append(
+                novo_registro(
+                    pega("protocolo"),
+                    bruto,
+                    pega("valor"),
+                    pega("favorecido"),
+                    pega("cnpj"),
+                    pega("cc"),
+                    pega("forma"),
+                    str(pega("conta") or "").strip(),
+                    parse_via(pega("via")),
+                    fname,
+                )
+            )
     wb.close()
     return regs, contagens
 
@@ -359,5 +521,7 @@ def ler_todos(base_dir):
         do_arquivo, contagens_do_arquivo = ler_excel(path)
         registros += do_arquivo
         contagens.update(contagens_do_arquivo)
-    todos = pd.concat([pd.DataFrame(registros), pd.DataFrame(registros_regex)], ignore_index=True)
+    todos = pd.concat(
+        [pd.DataFrame(registros), pd.DataFrame(registros_regex)], ignore_index=True
+    )
     return todos, dict(contagens)

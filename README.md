@@ -1,6 +1,6 @@
 # Selma: o agente de comprovantes do case OLX
 
-[![testes](https://github.com/anneetwo/Case_OLX_N-bia_Anne/actions/workflows/testes.yml/badge.svg)](https://github.com/anneetwo/Case_OLX_N-bia_Anne/actions/workflows/testes.yml)
+[![testes](https://github.com/anneetwo/Case_OLX_Nubia_Anne/actions/workflows/testes.yml/badge.svg)](https://github.com/anneetwo/Case_OLX_Nubia_Anne/actions/workflows/testes.yml)
 
 A Selma é uma agente que atende os pedidos de comprovante de pagamento que chegam ao financeiro. Ela lê o pedido,
 acha o pagamento certo numa base de 147 mil comprovantes e decide entre **enviar**, **pedir mais informação** ou
@@ -36,9 +36,11 @@ pedido (CSV, Slack, e-mail) ──► extração ──► busca do pagamento �
 5. **Gemini como rede de segurança** (`src/agente/llm.py`, com Pydantic AI): só lê o texto quando as regras não
    entendem o pedido. Nunca decide.
 6. **Memória de conversa** (`src/agente/conversa.py`): quando a Selma pergunta a data ou o valor, a resposta da
-   pessoa completa o pedido anterior.
+   pessoa completa o pedido anterior. SQLite permite retomar o pedido pendente após reiniciar o programa.
 
 ## Resultados
+
+> Resultados revalidados em 16/12/2026 com a base do desafio, sem chamadas ao Gemini. A comparação com a API e as premissas de custo são históricas.
 
 | | |
 |---|---|
@@ -47,10 +49,10 @@ pedido (CSV, Slack, e-mail) ──► extração ──► busca do pagamento �
 | Acerto no treino (200 pedidos com gabarito), ação e protocolo | 100% |
 | Envios para quem não podia receber | 0 |
 | Pedidos sem gabarito respondidos (`predicoes.csv`) | 7.800: 3.900 envios, 1.952 escalados e 1.948 pedidos de informação |
-| Tempo para rodar tudo | cerca de 60 segundos, sem custo de API |
-| Gemini lendo os 200 pedidos do treino no lugar das regras | 100% de acerto, 0 envios indevidos, cerca de US$ 1,89 por mês para 8.000 pedidos |
+| Tempo para rodar tudo | cerca de 43 segundos no ambiente de revisão, sem custo de API |
+| Comparação histórica: Gemini lendo os 200 pedidos do treino no lugar das regras | 100% de acerto, 0 envios indevidos, cerca de US$ 1,89 por mês para 8.000 pedidos |
 | Trabalho na mão hoje, cenário médio | 667 horas por mês (8.000 pedidos × 5 minutos), cerca de 4 pessoas a 168 h por mês |
-| Trabalho que sobra com a Selma | 174 horas por mês (2.002 escalados a 5 minutos e 432 revisões a 1 minuto), uma economia de 493 horas |
+| Trabalho que sobra com a Selma | 174 horas por mês (2.002 escalados a 5 minutos e 436 revisões a 1 minuto), uma economia de 493 horas |
 
 Um cuidado: ajustei as regras olhando o treino, então o 100% é otimista. A distribuição das ações nos 8.000 pedidos
 ficou igual à do treino, o que é um bom sinal, mas não prova que todas as decisões estão certas. As horas são
@@ -61,11 +63,11 @@ minutos, estão em [docs/custo.md](docs/custo.md). Mais em
 
 ## Como rodar
 
-**1. Baixe o código e instale as dependências** (Python 3.10 ou mais novo):
+**1. Baixe o código e instale as dependências** (Python 3.12 (versão testada)):
 
 ```bash
-git clone https://github.com/anneetwo/Case_OLX_N-bia_Anne.git
-cd Case_OLX_N-bia_Anne
+git clone https://github.com/anneetwo/Case_OLX_Nubia_Anne.git
+cd Case_OLX_Nubia_Anne
 python -m venv .venv
 source .venv/bin/activate          # no Windows: .venv\Scripts\activate
 pip install -r requirements.txt
@@ -127,15 +129,31 @@ conversa.enviar("Preciso do comprovante da Vanguarda Tecnologia de março")   # 
 conversa.enviar("Foi o de R$ 1.500,00")                                       # agora acha e envia
 ```
 
+### Como testar a memória persistente
+
+Com as dependências de desenvolvimento instaladas, execute:
+
+```bash
+python -m pytest testes/test_memoria.py -v
+```
+
+O teste abre um banco SQLite temporário, pede um comprovante, cria outra instância da Selma e
+retoma a conversa com o valor que faltava. Também confirma que sessões diferentes não se misturam.
+
+Para habilitar no seu próprio código, passe uma instância de `MemoriaSQLite("saidas/memoria.sqlite3")`
+e um identificador de sessão à classe `Conversa`. Use o mesmo canal, solicitante e sessão após a reinicialização.
+A memória salva somente os campos estruturados pendentes e a necessidade de revisão, não o histórico bruto do LLM.
+Após concluir ou escalar, exclui o contexto pendente. É uma simulação local, sem autenticação real ou concorrência;
+o banco não deve ser compartilhado ou publicado.
+
 ## Engenharia
 
-- **Testes:** 56 testes automatizados, cobrindo os leitores, o tratamento, as 6 regras, a memória de conversa, a
+- **Testes:** 78 cenários de teste automatizados, cobrindo os leitores, o tratamento, as 6 regras, a memória de conversa, a
   segurança e um teste de integração na base real. Eles rodam no GitHub Actions a cada push.
 - **Tipos:** a decisão e os campos do pedido têm o formato declarado em `src/agente/tipos.py`, conferido pelo `mypy`.
 - **Tratamento como pipeline:** etapas pequenas encadeadas com `.pipe()`, sem estado global. As métricas de qualidade
   ficam em funções separadas.
-- **Segurança:** uma trava final refaz as regras 1, 2 e 4 antes de cada envio. O texto que vai para o Gemini não
-  leva nome, e-mail nem número de conta. A chave da API só existe como variável de ambiente.
+- **Segurança:** uma trava final refaz as regras 1, 2 e 4 antes de cada envio. O texto enviado ao modelo exclui os metadados do solicitante e passa por mascaramento de e-mails e números longos; texto livre pode conter outros dados pessoais. A chave da API só existe como variável de ambiente.
 - **Parâmetros num lugar só:** tudo o que dá para ajustar sem mexer na lógica está em `src/agente/parametros.py`.
 
 ## Organização das pastas
@@ -175,7 +193,7 @@ O `predicoes.csv` tem as mesmas colunas do CSV de treino: `id_pedido`, `acao`, `
 
 - A Selma deixa a resposta pronta, mas não envia pelo Slack ou por e-mail.
 - A base tem os registros dos pagamentos, mas não os PDFs, então o comprovante em si não é anexado.
-- A memória de conversa existe (`Conversa`), mas ainda não está ligada a um canal de verdade. O `executar.py`
+- A memória em SQLite é opcional e não está ligada a um canal de verdade. O `executar.py`
   processa os pedidos da base um a um, como eles vêm no case.
 - Valores que parecem estar em centavos só são marcados para revisão, não corrigidos sozinhos.
 - Próximo passo de produto: a minha expectativa é que a Selma mande os casos para um canal de Slack dos
@@ -184,4 +202,14 @@ O `predicoes.csv` tem as mesmas colunas do CSV de treino: `id_pedido`, `acao`, `
 - Outro próximo passo: montar uma base com os PDFs dos comprovantes, ligada pelo protocolo, para a Selma já anexar o
   documento na resposta em vez de só citar os dados do pagamento.
 - Próximos passos de engenharia: guardar as datas como data e salvar em Parquet, trocar o `apply` linha a linha do
-  tratamento por um `merge`, e deixar o ano de referência como parâmetro.
+  tratamento por um `merge`, e ampliar o tratamento da base para múltiplos anos.
+
+## Revisão de confiabilidade
+
+- Datas de pedidos sem ano explícito usam o ano da solicitação; mês/ano e datas inválidas são tratados separadamente. A consolidação da base do case continua limitada a 2026.
+- Centros de custo carregam a origem da evidência. Frequência, cadastro aproximado ou ausência de informação não autorizam envio.
+- O indicador interno `envio_automatico_permitido` só pode ser verdadeiro depois da trava de segurança e sem pendência de revisão; não executa nenhum envio.
+- A memória tem escopo de pedido em aberto e é limpa ao concluir/escalar. Uma revisão pendente permanece no segundo turno.
+- Os CSVs mantêm as seis colunas do contrato do treino. O pipeline verifica IDs únicos, cobertura e quantidade antes da exportação.
+- Para avaliar a revisão com os dados privados, rode `python executar.py --saida resultados_revisao` para reproduzir a avaliação sem sobrescrever os resultados anteriores (use `OLX_LLM=nenhum` para desativar chamadas externas).
+- Qualidade de código: `pip install -r requirements-dev.txt`, `ruff check src testes scripts executar.py`, `ruff format --check src testes scripts executar.py`, `mypy src --ignore-missing-imports` e `python -m pytest testes -q`.
