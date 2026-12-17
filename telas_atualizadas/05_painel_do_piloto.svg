@@ -1,0 +1,103 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:c2pa="http://c2pa.org/manifest" width="1440" height="1024" viewBox="0 0 1440 1024"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6B6880"/></marker></defs><rect id="05 · Painel do piloto" width="1440" height="1024" fill="#F5F4F9"/><g id="Faixa de homologação">
+<rect x="0" y="0" width="1440" height="40" rx="0" fill="#FFB020"/>
+<text x="24" y="21.4" font-family="Inter" font-size="13" font-weight="800" fill="#1C1A2E" letter-spacing="1">AMBIENTE DE HOMOLOGAÇÃO</text>
+<text x="269.78125" y="21.4" font-family="Inter" font-size="13" font-weight="500" fill="#1C1A2E">Base do case (dados fictícios) · respostas vão só para a caixa de teste · nenhum envio sai sem aprovação de uma pessoa</text>
+<text x="1416" y="21.4" font-family="Inter" font-size="13" font-weight="600" fill="#1C1A2E" text-anchor="end">Protótipo de telas</text>
+</g>
+<g id="Menu lateral">
+<rect x="0" y="40" width="240" height="984" rx="0" fill="#1C1A2E"/>
+<rect x="24" y="64" width="40" height="40" rx="10" fill="#6D0FD9"/>
+<text x="44" y="89.0" font-family="Inter" font-size="20" font-weight="800" fill="#fff" text-anchor="middle">S</text>
+<text x="76" y="80.4" font-family="Inter" font-size="18" font-weight="800" fill="#fff">Selma</text>
+<text x="76" y="97.6" font-family="Inter" font-size="12" font-weight="500" fill="#A9A6BF">Comprovantes · Financeiro</text>
+<text x="32" y="149.2" font-family="Inter" font-size="14" font-weight="500" fill="#A9A6BF">Fila de revisão</text>
+<text x="32" y="195.2" font-family="Inter" font-size="14" font-weight="500" fill="#A9A6BF">Detalhe do pedido</text>
+<text x="32" y="241.2" font-family="Inter" font-size="14" font-weight="500" fill="#A9A6BF">Testes de homologação</text>
+<rect x="12" y="266" width="216" height="38" rx="10" fill="#2E2A48"/>
+<rect x="12" y="266" width="4" height="38" rx="2" fill="#6D0FD9"/>
+<text x="32" y="287.2" font-family="Inter" font-size="14" font-weight="600" fill="#fff">Painel do piloto</text>
+<text x="32" y="333.2" font-family="Inter" font-size="14" font-weight="500" fill="#A9A6BF">Registro de decisões</text>
+<rect x="16" y="904" width="208" height="96" rx="12" fill="#2E2A48"/>
+<circle cx="44" cy="936" r="14" fill="#EDE3FB"/>
+<text x="44" y="937.8" font-family="Inter" font-size="11" font-weight="800" fill="#6D0FD9" text-anchor="middle">AN</text>
+<text x="66" y="932.4" font-family="Inter" font-size="13" font-weight="600" fill="#fff">Analista do financeiro</text>
+<text x="66" y="949.6" font-family="Inter" font-size="12" font-weight="500" fill="#A9A6BF">Aprovadora do piloto</text>
+<text x="32" y="976.8" font-family="Inter" font-size="11" font-weight="500" fill="#A9A6BF">Trava final ativa · Gemini: interpretação</text>
+</g>
+<g id="Cabeçalho">
+<text x="272" y="86.4" font-family="Inter" font-size="28" font-weight="800" fill="#1C1A2E">Painel do piloto · 30 dias, 1 área</text>
+<text x="272" y="116.0" font-family="Inter" font-size="15" font-weight="400" fill="#6B6880">Semanas 3 a 6: a Selma sugere e o time aprova. Os números abaixo são a meta, não resultado medido.</text>
+</g>
+<g id="Indicadores">
+<rect x="272.0" y="144" width="272.0" height="110" rx="16" fill="#fff" stroke="#E3E1EC" stroke-width="1"/>
+<text x="292.0" y="172.4" font-family="Inter" font-size="13" font-weight="600" fill="#6B6880">Concordância pessoa × Selma</text>
+<text x="292.0" y="214.0" font-family="Inter" font-size="30" font-weight="800" fill="#6D0FD9">—</text>
+<text x="292.0" y="237.6" font-family="Inter" font-size="12" font-weight="600" fill="#6B6880">meta ≥ 95%</text>
+<rect x="560.0" y="144" width="272.0" height="110" rx="16" fill="#fff" stroke="#E3E1EC" stroke-width="1"/>
+<text x="580.0" y="172.4" font-family="Inter" font-size="13" font-weight="600" fill="#6B6880">Envios indevidos</text>
+<text x="580.0" y="214.0" font-family="Inter" font-size="30" font-weight="800" fill="#2E9E4F">—</text>
+<text x="580.0" y="237.6" font-family="Inter" font-size="12" font-weight="600" fill="#6B6880">meta 0</text>
+<rect x="848.0" y="144" width="272.0" height="110" rx="16" fill="#fff" stroke="#E3E1EC" stroke-width="1"/>
+<text x="868.0" y="172.4" font-family="Inter" font-size="13" font-weight="600" fill="#6B6880">Tempo até a resposta</text>
+<text x="868.0" y="214.0" font-family="Inter" font-size="30" font-weight="800" fill="#6D0FD9">—</text>
+<text x="868.0" y="237.6" font-family="Inter" font-size="12" font-weight="600" fill="#6B6880">meta &lt; 1 dia útil</text>
+<rect x="1136.0" y="144" width="272.0" height="110" rx="16" fill="#fff" stroke="#E3E1EC" stroke-width="1"/>
+<text x="1156.0" y="172.4" font-family="Inter" font-size="13" font-weight="600" fill="#6B6880">Rascunhos editados</text>
+<text x="1156.0" y="214.0" font-family="Inter" font-size="30" font-weight="800" fill="#B86E0A">—</text>
+<text x="1156.0" y="237.6" font-family="Inter" font-size="12" font-weight="600" fill="#6B6880">medir</text>
+</g>
+<g id="Mix esperado de decisões">
+<rect x="272" y="270" width="560" height="280" rx="16" fill="#fff" stroke="#E3E1EC" stroke-width="1"/>
+<text x="292" y="296.8" font-family="Inter" font-size="11" font-weight="700" fill="#6B6880" letter-spacing="0.6">MIX PREVISTO (7.800 PEDIDOS SEM GABARITO)</text>
+<rect x="292" y="312" width="258.0" height="28" rx="4" fill="#2E9E4F"/>
+<rect x="552.0" y="312" width="127.86666666666667" height="28" rx="4" fill="#B86E0A"/>
+<rect x="681.8666666666667" y="312" width="128.13333333333333" height="28" rx="4" fill="#D9480F"/>
+<rect x="292" y="370" width="14" height="14" rx="3" fill="#2E9E4F"/>
+<text x="316" y="380.0" font-family="Inter" font-size="15" font-weight="600" fill="#1C1A2E">Enviar</text>
+<text x="812" y="380.0" font-family="Inter" font-size="15" font-weight="700" fill="#1C1A2E" text-anchor="end">3.900 · 50%</text>
+<rect x="292" y="422" width="14" height="14" rx="3" fill="#B86E0A"/>
+<text x="316" y="432.0" font-family="Inter" font-size="15" font-weight="600" fill="#1C1A2E">Pedir informação</text>
+<text x="812" y="432.0" font-family="Inter" font-size="15" font-weight="700" fill="#1C1A2E" text-anchor="end">1.948 · 25%</text>
+<rect x="292" y="474" width="14" height="14" rx="3" fill="#D9480F"/>
+<text x="316" y="484.0" font-family="Inter" font-size="15" font-weight="600" fill="#1C1A2E">Escalar</text>
+<text x="812" y="484.0" font-family="Inter" font-size="15" font-weight="700" fill="#1C1A2E" text-anchor="end">1.952 · 25%</text>
+<text x="292" y="529.6" font-family="Inter" font-size="12" font-weight="500" fill="#6B6880">Se o mix do piloto fugir muito disso, investigar antes de ampliar.</text>
+</g>
+<g id="Critérios para sair da homologação">
+<rect x="848" y="270" width="560" height="280" rx="16" fill="#fff" stroke="#E3E1EC" stroke-width="1"/>
+<text x="868" y="296.8" font-family="Inter" font-size="11" font-weight="700" fill="#6B6880" letter-spacing="0.6">CRITÉRIOS PARA IR PARA PRODUÇÃO</text>
+<rect x="868" y="316" width="20" height="20" rx="5" fill="#fff" stroke="#6D0FD9" stroke-width="2"/>
+<text x="900" y="326.0" font-family="Inter" font-size="15" font-weight="700" fill="#1C1A2E">0 envios indevidos no piloto</text>
+<text x="900" y="346.4" font-family="Inter" font-size="13" font-weight="400" fill="#6B6880">Um único envio errado reabre a homologação.</text>
+<rect x="868" y="372" width="20" height="20" rx="5" fill="#fff" stroke="#6D0FD9" stroke-width="2"/>
+<text x="900" y="382.0" font-family="Inter" font-size="15" font-weight="700" fill="#1C1A2E">Concordância de 95% ou mais</text>
+<text x="900" y="402.4" font-family="Inter" font-size="13" font-weight="400" fill="#6B6880">Comparando a decisão da pessoa com a da Selma.</text>
+<rect x="868" y="428" width="20" height="20" rx="5" fill="#fff" stroke="#6D0FD9" stroke-width="2"/>
+<text x="900" y="438.0" font-family="Inter" font-size="15" font-weight="700" fill="#1C1A2E">Tempo real por pedido medido</text>
+<text x="900" y="458.4" font-family="Inter" font-size="13" font-weight="400" fill="#6B6880">Confirma ou corrige a conta de 493 h/mês.</text>
+<rect x="868" y="484" width="20" height="20" rx="5" fill="#fff" stroke="#6D0FD9" stroke-width="2"/>
+<text x="900" y="494.0" font-family="Inter" font-size="15" font-weight="700" fill="#1C1A2E">Registro de decisões aprovado pelo jurídico</text>
+<text x="900" y="514.4" font-family="Inter" font-size="13" font-weight="400" fill="#6B6880">Prazo de guarda definido (LGPD).</text>
+</g>
+<g id="Linha do tempo">
+<rect x="272" y="566" width="1136" height="220" rx="16" fill="#fff" stroke="#E3E1EC" stroke-width="1"/>
+<text x="292" y="592.8" font-family="Inter" font-size="11" font-weight="700" fill="#6B6880" letter-spacing="0.6">LINHA DO TEMPO</text>
+<line x1="312" y1="640" x2="1368" y2="640" stroke="#E3E1EC" stroke-width="4"/>
+<circle cx="312.0" cy="640" r="12" fill="#6D0FD9"/>
+<text x="292.0" y="678.4" font-family="Inter" font-size="13" font-weight="700" fill="#6B6880">Semanas 1 e 2</text>
+<text x="292.0" y="703.6" font-family="Inter" font-size="17" font-weight="800" fill="#1C1A2E">Medir o tempo real</text>
+<text x="292.0" y="728.4" font-family="Inter" font-size="13" font-weight="400" fill="#6B6880">Cronometrar pedidos feitos na mão.</text>
+<circle cx="677.3333333333333" cy="640" r="12" fill="#FFB020"/>
+<text x="657.3333333333333" y="678.4" font-family="Inter" font-size="13" font-weight="700" fill="#6B6880">Semanas 3 a 6</text>
+<text x="657.3333333333333" y="703.6" font-family="Inter" font-size="17" font-weight="800" fill="#1C1A2E">Homologação com 1 área</text>
+<text x="657.3333333333333" y="728.4" font-family="Inter" font-size="13" font-weight="400" fill="#6B6880">A Selma sugere, uma pessoa aprova todo envio.</text>
+<rect x="697.3333333333333" y="598" width="106.03125" height="24" rx="12.0" fill="#FFF4DC"/>
+<text x="707.3333333333333" y="612.6" font-family="Inter" font-size="12" font-weight="700" fill="#1C1A2E">Você está aqui</text>
+<circle cx="1042.6666666666665" cy="640" r="12" fill="#2E9E4F"/>
+<text x="1022.6666666666666" y="678.4" font-family="Inter" font-size="13" font-weight="700" fill="#6B6880">Mês 2 em diante</text>
+<text x="1022.6666666666666" y="703.6" font-family="Inter" font-size="17" font-weight="800" fill="#1C1A2E">Produção gradual</text>
+<text x="1022.6666666666666" y="728.4" font-family="Inter" font-size="13" font-weight="400" fill="#6B6880">Envios autorizados podem ser automatizados;</text>
+<text x="1022.6666666666666" y="746.6" font-family="Inter" font-size="13" font-weight="400" fill="#6B6880">escalados e marcados seguem com o time.</text>
+</g>
+<text x="272" y="993.6" font-family="Inter" font-size="12" font-weight="500" fill="#6B6880">API na execução determinística: R$ 0. Cenário Gemini: estimativa de R$ 11/mês (8.000 pedidos).</text><metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTowNTY4Y2EzZS05ZmVkLTQwOTYtYjU3MS00ZDNmYTdmMDdhOTUAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaBJNZWauX02EOrt2Jw6Fh6YAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpjZWFkMTc4Ny1jYmFhLTQ2YWYtODYyMy1iMGY0MzA1YmI1NGVscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoEXxgRlfheT59GavGavvUugAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggA5idAp7VeV87n4EoBFEDYD5auEWtH3353qql0+2EZOikZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaNMgtPY+YfvoCgsuZBMdEmwAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIKtE5xzcqBaGMzhdrbDq45CxpM3hUCJVZKbCAORv1jQdZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSpNZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjA1NjhjYTNlLTlmZWQtNDA5Ni1iNTcxLTRkM2ZhN2YwN2E5NS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjFiYzA5NmE0LTQ5ZWEtNGQzNi1iODNmLTgzODI4NjQ1ODNhNnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCADmJ0CntV5XzufgSgEUQNgPlq4Ra0fffneqqXT7YRk6KJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggt87PM2DRDfPY5OQNXBLZffvJ1mF3deZvRPXP/BizCpeiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggOsDVQezIeA56308+pSZVcWUtcCr/W7l3DwrapW0Lj7p0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQIMnKn5rQzyG7E6jt7V2Sr4kRfJeth53XDvW0zt5H1nXm55uG+UjnLJ1WnHCGHvuZURvNRx7rChCObcRgc0mBJk=</c2pa:manifest></metadata></svg>

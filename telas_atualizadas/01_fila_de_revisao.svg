@@ -1,0 +1,177 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:c2pa="http://c2pa.org/manifest" width="1440" height="1024" viewBox="0 0 1440 1024"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6B6880"/></marker></defs><rect id="01 · Fila de revisão" width="1440" height="1024" fill="#F5F4F9"/><g id="Faixa de homologação">
+<rect x="0" y="0" width="1440" height="40" rx="0" fill="#FFB020"/>
+<text x="24" y="21.4" font-family="Inter" font-size="13" font-weight="800" fill="#1C1A2E" letter-spacing="1">AMBIENTE DE HOMOLOGAÇÃO</text>
+<text x="269.78125" y="21.4" font-family="Inter" font-size="13" font-weight="500" fill="#1C1A2E">Base do case (dados fictícios) · respostas vão só para a caixa de teste · nenhum envio sai sem aprovação de uma pessoa</text>
+<text x="1416" y="21.4" font-family="Inter" font-size="13" font-weight="600" fill="#1C1A2E" text-anchor="end">Protótipo de telas</text>
+</g>
+<g id="Menu lateral">
+<rect x="0" y="40" width="240" height="984" rx="0" fill="#1C1A2E"/>
+<rect x="24" y="64" width="40" height="40" rx="10" fill="#6D0FD9"/>
+<text x="44" y="89.0" font-family="Inter" font-size="20" font-weight="800" fill="#fff" text-anchor="middle">S</text>
+<text x="76" y="80.4" font-family="Inter" font-size="18" font-weight="800" fill="#fff">Selma</text>
+<text x="76" y="97.6" font-family="Inter" font-size="12" font-weight="500" fill="#A9A6BF">Comprovantes · Financeiro</text>
+<rect x="12" y="128" width="216" height="38" rx="10" fill="#2E2A48"/>
+<rect x="12" y="128" width="4" height="38" rx="2" fill="#6D0FD9"/>
+<text x="32" y="149.2" font-family="Inter" font-size="14" font-weight="600" fill="#fff">Fila de revisão</text>
+<text x="32" y="195.2" font-family="Inter" font-size="14" font-weight="500" fill="#A9A6BF">Detalhe do pedido</text>
+<text x="32" y="241.2" font-family="Inter" font-size="14" font-weight="500" fill="#A9A6BF">Testes de homologação</text>
+<text x="32" y="287.2" font-family="Inter" font-size="14" font-weight="500" fill="#A9A6BF">Painel do piloto</text>
+<text x="32" y="333.2" font-family="Inter" font-size="14" font-weight="500" fill="#A9A6BF">Registro de decisões</text>
+<rect x="16" y="904" width="208" height="96" rx="12" fill="#2E2A48"/>
+<circle cx="44" cy="936" r="14" fill="#EDE3FB"/>
+<text x="44" y="937.8" font-family="Inter" font-size="11" font-weight="800" fill="#6D0FD9" text-anchor="middle">AN</text>
+<text x="66" y="932.4" font-family="Inter" font-size="13" font-weight="600" fill="#fff">Analista do financeiro</text>
+<text x="66" y="949.6" font-family="Inter" font-size="12" font-weight="500" fill="#A9A6BF">Aprovadora do piloto</text>
+<text x="32" y="976.8" font-family="Inter" font-size="11" font-weight="500" fill="#A9A6BF">Trava final ativa · Gemini: interpretação</text>
+</g>
+<g id="Cabeçalho">
+<text x="272" y="86.4" font-family="Inter" font-size="28" font-weight="800" fill="#1C1A2E">Fila de revisão</text>
+<text x="272" y="116.0" font-family="Inter" font-size="15" font-weight="400" fill="#6B6880">A Selma já decidiu e escreveu o rascunho. Em homologação, cada resposta espera uma pessoa aprovar.</text>
+</g>
+<g id="Resumo da fila">
+<rect x="272.0" y="144" width="272.0" height="104" rx="16" fill="#fff" stroke="#E3E1EC" stroke-width="1"/>
+<text x="292.0" y="172.4" font-family="Inter" font-size="13" font-weight="600" fill="#6B6880">Para aprovar</text>
+<text x="292.0" y="211.2" font-family="Inter" font-size="34" font-weight="800" fill="#6D0FD9">6</text>
+<text x="292.0" y="235.6" font-family="Inter" font-size="12" font-weight="500" fill="#6B6880">envios e pedidos de informação</text>
+<rect x="560.0" y="144" width="272.0" height="104" rx="16" fill="#fff" stroke="#E3E1EC" stroke-width="1"/>
+<text x="580.0" y="172.4" font-family="Inter" font-size="13" font-weight="600" fill="#6B6880">Conferir antes</text>
+<text x="580.0" y="211.2" font-family="Inter" font-size="34" font-weight="800" fill="#B86E0A">2</text>
+<text x="580.0" y="235.6" font-family="Inter" font-size="12" font-weight="500" fill="#6B6880">marcados pela Selma</text>
+<rect x="848.0" y="144" width="272.0" height="104" rx="16" fill="#fff" stroke="#E3E1EC" stroke-width="1"/>
+<text x="868.0" y="172.4" font-family="Inter" font-size="13" font-weight="600" fill="#6B6880">Escalados</text>
+<text x="868.0" y="211.2" font-family="Inter" font-size="34" font-weight="800" fill="#D9480F">3</text>
+<text x="868.0" y="235.6" font-family="Inter" font-size="12" font-weight="500" fill="#6B6880">com o financeiro</text>
+<rect x="1136.0" y="144" width="272.0" height="104" rx="16" fill="#fff" stroke="#E3E1EC" stroke-width="1"/>
+<text x="1156.0" y="172.4" font-family="Inter" font-size="13" font-weight="600" fill="#6B6880">No mês (case)</text>
+<text x="1156.0" y="211.2" font-family="Inter" font-size="34" font-weight="800" fill="#B86E0A">436</text>
+<text x="1156.0" y="235.6" font-family="Inter" font-size="12" font-weight="500" fill="#6B6880">de 8.000 pedidos sinalizados</text>
+</g>
+<g id="Filtros">
+<rect x="272" y="272" width="92.5625" height="36" rx="18" fill="#6D0FD9"/>
+<text x="286" y="292.2" font-family="Inter" font-size="14" font-weight="600" fill="#fff">Todos (9)</text>
+<rect x="372.5625" y="272" width="93.609375" height="36" rx="18" fill="#fff" stroke="#E3E1EC" stroke-width="1"/>
+<text x="386.5625" y="292.2" font-family="Inter" font-size="14" font-weight="600" fill="#1C1A2E">Enviar (4)</text>
+<rect x="474.171875" y="272" width="166.5" height="36" rx="18" fill="#fff" stroke="#E3E1EC" stroke-width="1"/>
+<text x="488.171875" y="292.2" font-family="Inter" font-size="14" font-weight="600" fill="#1C1A2E">Pedir informação (2)</text>
+<rect x="648.671875" y="272" width="100.671875" height="36" rx="18" fill="#fff" stroke="#E3E1EC" stroke-width="1"/>
+<text x="662.671875" y="292.2" font-family="Inter" font-size="14" font-weight="600" fill="#1C1A2E">Escalar (3)</text>
+<rect x="757.34375" y="272" width="147.328125" height="36" rx="18" fill="#fff" stroke="#E3E1EC" stroke-width="1"/>
+<text x="771.34375" y="292.2" font-family="Inter" font-size="14" font-weight="600" fill="#1C1A2E">Conferir antes (2)</text>
+<rect x="1128" y="272" width="280" height="36" rx="10" fill="#fff" stroke="#E3E1EC" stroke-width="1"/>
+<text x="1144" y="292.2" font-family="Inter" font-size="14" font-weight="400" fill="#6B6880">Buscar pedido, pessoa ou protocolo</text>
+</g>
+<g id="Tabela de pedidos">
+<rect x="272" y="324" width="1136" height="632" rx="16" fill="#fff" stroke="#E3E1EC" stroke-width="1"/>
+<text x="292" y="352.8" font-family="Inter" font-size="11" font-weight="700" fill="#6B6880" letter-spacing="0.6">PEDIDO</text>
+<text x="402" y="352.8" font-family="Inter" font-size="11" font-weight="700" fill="#6B6880" letter-spacing="0.6">QUEM PEDIU</text>
+<text x="582" y="352.8" font-family="Inter" font-size="11" font-weight="700" fill="#6B6880" letter-spacing="0.6">CANAL</text>
+<text x="672" y="352.8" font-family="Inter" font-size="11" font-weight="700" fill="#6B6880" letter-spacing="0.6">FORNECEDOR</text>
+<text x="892" y="352.8" font-family="Inter" font-size="11" font-weight="700" fill="#6B6880" letter-spacing="0.6">DECISÃO DA SELMA</text>
+<text x="1032" y="352.8" font-family="Inter" font-size="11" font-weight="700" fill="#6B6880" letter-spacing="0.6">MOTIVO</text>
+<text x="1242" y="352.8" font-family="Inter" font-size="11" font-weight="700" fill="#6B6880" letter-spacing="0.6">SITUAÇÃO</text>
+<rect x="273" y="380" width="1134" height="64" rx="0" fill="#FAF7FF"/>
+<line x1="272" y1="380" x2="1408" y2="380" stroke="#E3E1EC" stroke-width="1"/>
+<text x="292" y="413.2" font-family="Inter" font-size="14" font-weight="700" fill="#6D0FD9">PED-0006</text>
+<text x="402" y="405.2" font-family="Inter" font-size="14" font-weight="600" fill="#1C1A2E">Sérgio Viana</text>
+<text x="402" y="423.6" font-family="Inter" font-size="12" font-weight="400" fill="#6B6880">Facilities (cadastro)</text>
+<text x="582" y="413.2" font-family="Inter" font-size="14" font-weight="500" fill="#1C1A2E">Planilha</text>
+<text x="672" y="413.2" font-family="Inter" font-size="14" font-weight="500" fill="#1C1A2E">Praça Serviços S.A.</text>
+<rect x="892" y="399" width="56.875" height="24" rx="12.0" fill="#E6F4EA"/>
+<text x="902" y="413.6" font-family="Inter" font-size="12" font-weight="700" fill="#2E9E4F">Enviar</text>
+<text x="1032" y="412.4" font-family="Inter" font-size="13" font-weight="400" fill="#6B6880">Cópias do mesmo protocolo</text>
+<rect x="1242" y="399" width="155.453125" height="24" rx="12.0" fill="#EDE3FB"/>
+<text x="1252" y="413.6" font-family="Inter" font-size="12" font-weight="600" fill="#6D0FD9">Aguardando aprovação</text>
+<line x1="272" y1="444" x2="1408" y2="444" stroke="#E3E1EC" stroke-width="1"/>
+<text x="292" y="477.2" font-family="Inter" font-size="14" font-weight="700" fill="#6D0FD9">PED-0004</text>
+<text x="402" y="469.2" font-family="Inter" font-size="14" font-weight="600" fill="#1C1A2E">Renata Costa</text>
+<text x="402" y="487.6" font-family="Inter" font-size="12" font-weight="400" fill="#6B6880">RH (cadastro)</text>
+<text x="582" y="477.2" font-family="Inter" font-size="14" font-weight="500" fill="#1C1A2E">Slack</text>
+<text x="672" y="477.2" font-family="Inter" font-size="14" font-weight="500" fill="#1C1A2E">Orbital Comunicação Ltda</text>
+<rect x="892" y="463" width="56.875" height="24" rx="12.0" fill="#E6F4EA"/>
+<text x="902" y="477.6" font-family="Inter" font-size="12" font-weight="700" fill="#2E9E4F">Enviar</text>
+<text x="1032" y="476.4" font-family="Inter" font-size="13" font-weight="400" fill="#6B6880">Nome com erro de digitação</text>
+<rect x="1242" y="463" width="102.859375" height="24" rx="12.0" fill="#FCEFD9"/>
+<text x="1252" y="477.6" font-family="Inter" font-size="12" font-weight="600" fill="#B86E0A">Conferir antes</text>
+<line x1="272" y1="508" x2="1408" y2="508" stroke="#E3E1EC" stroke-width="1"/>
+<text x="292" y="541.2" font-family="Inter" font-size="14" font-weight="700" fill="#6D0FD9">PED-0012</text>
+<text x="402" y="533.2" font-family="Inter" font-size="14" font-weight="600" fill="#1C1A2E">Larissa Duarte</text>
+<text x="402" y="551.6" font-family="Inter" font-size="12" font-weight="400" fill="#6B6880">Marketing (cadastro)</text>
+<text x="582" y="541.2" font-family="Inter" font-size="14" font-weight="500" fill="#1C1A2E">E-mail</text>
+<text x="672" y="541.2" font-family="Inter" font-size="14" font-weight="500" fill="#1C1A2E">Litoral Serviços Ltda</text>
+<rect x="892" y="527" width="56.875" height="24" rx="12.0" fill="#E6F4EA"/>
+<text x="902" y="541.6" font-family="Inter" font-size="12" font-weight="700" fill="#2E9E4F">Enviar</text>
+<text x="1032" y="540.4" font-family="Inter" font-size="13" font-weight="400" fill="#6B6880">Nome com erro de digitação</text>
+<rect x="1242" y="527" width="102.859375" height="24" rx="12.0" fill="#FCEFD9"/>
+<text x="1252" y="541.6" font-family="Inter" font-size="12" font-weight="600" fill="#B86E0A">Conferir antes</text>
+<line x1="272" y1="572" x2="1408" y2="572" stroke="#E3E1EC" stroke-width="1"/>
+<text x="292" y="605.2" font-family="Inter" font-size="14" font-weight="700" fill="#6D0FD9">PED-0001</text>
+<text x="402" y="597.2" font-family="Inter" font-size="14" font-weight="600" fill="#1C1A2E">Renata Costa</text>
+<text x="402" y="615.6" font-family="Inter" font-size="12" font-weight="400" fill="#6B6880">RH (cadastro)</text>
+<text x="582" y="605.2" font-family="Inter" font-size="14" font-weight="500" fill="#1C1A2E">E-mail</text>
+<text x="672" y="605.2" font-family="Inter" font-size="14" font-weight="500" fill="#1C1A2E">Estrela Representações EPP</text>
+<rect x="892" y="591" width="56.875" height="24" rx="12.0" fill="#E6F4EA"/>
+<text x="902" y="605.6" font-family="Inter" font-size="12" font-weight="700" fill="#2E9E4F">Enviar</text>
+<text x="1032" y="604.4" font-family="Inter" font-size="13" font-weight="400" fill="#6B6880">Pagamento único</text>
+<rect x="1242" y="591" width="155.453125" height="24" rx="12.0" fill="#EDE3FB"/>
+<text x="1252" y="605.6" font-family="Inter" font-size="12" font-weight="600" fill="#6D0FD9">Aguardando aprovação</text>
+<line x1="272" y1="636" x2="1408" y2="636" stroke="#E3E1EC" stroke-width="1"/>
+<text x="292" y="669.2" font-family="Inter" font-size="14" font-weight="700" fill="#6D0FD9">PED-0009</text>
+<text x="402" y="661.2" font-family="Inter" font-size="14" font-weight="600" fill="#1C1A2E">Elisa Campos</text>
+<text x="402" y="679.6" font-family="Inter" font-size="12" font-weight="400" fill="#6B6880">Produtos (cadastro)</text>
+<text x="582" y="669.2" font-family="Inter" font-size="14" font-weight="500" fill="#1C1A2E">Planilha</text>
+<text x="672" y="669.2" font-family="Inter" font-size="14" font-weight="500" fill="#1C1A2E">Avenida Sistemas EPP</text>
+<rect x="892" y="655" width="120.421875" height="24" rx="12.0" fill="#FCEFD9"/>
+<text x="902" y="669.6" font-family="Inter" font-size="12" font-weight="700" fill="#B86E0A">Pedir informação</text>
+<text x="1032" y="668.4" font-family="Inter" font-size="13" font-weight="400" fill="#6B6880">30 pagamentos possíveis</text>
+<rect x="1242" y="655" width="155.453125" height="24" rx="12.0" fill="#EDE3FB"/>
+<text x="1252" y="669.6" font-family="Inter" font-size="12" font-weight="600" fill="#6D0FD9">Aguardando aprovação</text>
+<line x1="272" y1="700" x2="1408" y2="700" stroke="#E3E1EC" stroke-width="1"/>
+<text x="292" y="733.2" font-family="Inter" font-size="14" font-weight="700" fill="#6D0FD9">PED-0002</text>
+<text x="402" y="725.2" font-family="Inter" font-size="14" font-weight="600" fill="#1C1A2E">Aline Barros</text>
+<text x="402" y="743.6" font-family="Inter" font-size="12" font-weight="400" fill="#6B6880">Tech (cadastro)</text>
+<text x="582" y="733.2" font-family="Inter" font-size="14" font-weight="500" fill="#1C1A2E">E-mail</text>
+<text x="672" y="733.2" font-family="Inter" font-size="14" font-weight="500" fill="#1C1A2E">Raiz Engenharia Ltda</text>
+<rect x="892" y="719" width="120.421875" height="24" rx="12.0" fill="#FCEFD9"/>
+<text x="902" y="733.6" font-family="Inter" font-size="12" font-weight="700" fill="#B86E0A">Pedir informação</text>
+<text x="1032" y="732.4" font-family="Inter" font-size="13" font-weight="400" fill="#6B6880">6 pagamentos em janeiro</text>
+<rect x="1242" y="719" width="155.453125" height="24" rx="12.0" fill="#EDE3FB"/>
+<text x="1252" y="733.6" font-family="Inter" font-size="12" font-weight="600" fill="#6D0FD9">Aguardando aprovação</text>
+<line x1="272" y1="764" x2="1408" y2="764" stroke="#E3E1EC" stroke-width="1"/>
+<text x="292" y="797.2" font-family="Inter" font-size="14" font-weight="700" fill="#6D0FD9">PED-0101</text>
+<text x="402" y="789.2" font-family="Inter" font-size="14" font-weight="600" fill="#1C1A2E">Fábio Moraes</text>
+<text x="402" y="807.6" font-family="Inter" font-size="12" font-weight="400" fill="#6B6880">Comercial (cadastro)</text>
+<text x="582" y="797.2" font-family="Inter" font-size="14" font-weight="500" fill="#1C1A2E">Planilha</text>
+<text x="672" y="797.2" font-family="Inter" font-size="14" font-weight="500" fill="#1C1A2E">Folha de pagamento</text>
+<rect x="892" y="783" width="63.28125" height="24" rx="12.0" fill="#FDE8DF"/>
+<text x="902" y="797.6" font-family="Inter" font-size="12" font-weight="700" fill="#D9480F">Escalar</text>
+<text x="1032" y="796.4" font-family="Inter" font-size="13" font-weight="400" fill="#6B6880">Folha, área não autorizada</text>
+<text x="1032" y="814.6" font-family="Inter" font-size="13" font-weight="400" fill="#6B6880">(regra 1)</text>
+<rect x="1242" y="783" width="118.84375" height="24" rx="12.0" fill="#FDE8DF"/>
+<text x="1252" y="797.6" font-family="Inter" font-size="12" font-weight="600" fill="#D9480F">Com o financeiro</text>
+<line x1="272" y1="828" x2="1408" y2="828" stroke="#E3E1EC" stroke-width="1"/>
+<text x="292" y="861.2" font-family="Inter" font-size="14" font-weight="700" fill="#6D0FD9">PED-0015</text>
+<text x="402" y="853.2" font-family="Inter" font-size="14" font-weight="600" fill="#1C1A2E">Patrícia Lemos</text>
+<text x="402" y="871.6" font-family="Inter" font-size="12" font-weight="400" fill="#6B6880">Jurídico (cadastro)</text>
+<text x="582" y="861.2" font-family="Inter" font-size="14" font-weight="500" fill="#1C1A2E">Planilha</text>
+<text x="672" y="861.2" font-family="Inter" font-size="14" font-weight="500" fill="#1C1A2E">Pioneira Produções EPP</text>
+<rect x="892" y="847" width="63.28125" height="24" rx="12.0" fill="#FDE8DF"/>
+<text x="902" y="861.6" font-family="Inter" font-size="12" font-weight="700" fill="#D9480F">Escalar</text>
+<text x="1032" y="860.4" font-family="Inter" font-size="13" font-weight="400" fill="#6B6880">Centro de custo de Marketing</text>
+<text x="1032" y="878.6" font-family="Inter" font-size="13" font-weight="400" fill="#6B6880">(regra 2)</text>
+<rect x="1242" y="847" width="118.84375" height="24" rx="12.0" fill="#FDE8DF"/>
+<text x="1252" y="861.6" font-family="Inter" font-size="12" font-weight="600" fill="#D9480F">Com o financeiro</text>
+<line x1="272" y1="892" x2="1408" y2="892" stroke="#E3E1EC" stroke-width="1"/>
+<text x="292" y="925.2" font-family="Inter" font-size="14" font-weight="700" fill="#6D0FD9">PED-0014</text>
+<text x="402" y="917.2" font-family="Inter" font-size="14" font-weight="600" fill="#1C1A2E">Cláudia Matos</text>
+<text x="402" y="935.6" font-family="Inter" font-size="12" font-weight="400" fill="#6B6880">Facilities (cadastro)</text>
+<text x="582" y="925.2" font-family="Inter" font-size="14" font-weight="500" fill="#1C1A2E">E-mail</text>
+<text x="672" y="925.2" font-family="Inter" font-size="14" font-weight="500" fill="#1C1A2E">Central Telecom ME</text>
+<rect x="892" y="911" width="63.28125" height="24" rx="12.0" fill="#FDE8DF"/>
+<text x="902" y="925.6" font-family="Inter" font-size="12" font-weight="700" fill="#D9480F">Escalar</text>
+<text x="1032" y="924.4" font-family="Inter" font-size="13" font-weight="400" fill="#6B6880">Centro de custo de Finanças</text>
+<text x="1032" y="942.6" font-family="Inter" font-size="13" font-weight="400" fill="#6B6880">(regra 2)</text>
+<rect x="1242" y="911" width="118.84375" height="24" rx="12.0" fill="#FDE8DF"/>
+<text x="1252" y="925.6" font-family="Inter" font-size="12" font-weight="600" fill="#D9480F">Com o financeiro</text>
+</g>
+<text x="272" y="993.6" font-family="Inter" font-size="12" font-weight="500" fill="#6B6880">Exemplos reais do predicoes.csv (base fictícia do case). A área vem sempre do cadastro, nunca do texto do pedido.</text><metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYToyZDY5YWQ1My05ZDA2LTQ5MmYtYThjZi02YzE0NWVlNmNhOTEAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaBeQt4DG26ibKtXqSgQbcBYAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDoyMjk4YzMyYy00OTM5LTRiMjYtODg4NS0zOGM1NDE5YTlkYzFscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoecxHnTgcezqAomHGrd59swAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFgg4L0gwwNRmmTKhLkNxUxx1rbfbCn3NmYpv2mccHiLRFqkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaAoj9JBnjG8/s/O7G1XLPeMAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIDmTsg7AhSrM9ap/RdU+Tx2EXKRgBBAHDst64McqFptMZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GUhnZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjJkNjlhZDUzLTlkMDYtNDkyZi1hOGNmLTZjMTQ1ZWU2Y2E5MS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjM4ODE2YzA1LWUwOWItNDAzZS1iYTkyLWYzZjFiMWJkNTU2N3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCDgvSDDA1GaZMqEuQ3FTHHWtt9sKfc2Zim/aZxweItEWqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg3RcWbyYxcrrpMUi7T+oBLSe6m0Ddw+y0o3irJ0yIgM2iY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggDCj/2H1z6AGJHQVgZI4X7ZbWYLczsoC6QVgZ4DICuKJ0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQCb/r7Z8tVJMH52nAqq9J2Tcxfq3x5USE11DgMDDeIuH2P9Rzr27pC1dPPh5MIHi1eZdLeIINihlzUJPPZuRT5c=</c2pa:manifest></metadata></svg>

@@ -2,9 +2,25 @@
 
 [![testes](https://github.com/anneetwo/Case_OLX_Nubia_Anne/actions/workflows/testes.yml/badge.svg)](https://github.com/anneetwo/Case_OLX_Nubia_Anne/actions/workflows/testes.yml)
 
-A Selma é uma agente que atende os pedidos de comprovante de pagamento que chegam ao financeiro. Ela lê o pedido,
-acha o pagamento certo numa base de 147 mil comprovantes e decide entre **enviar**, **pedir mais informação** ou
-**escalar** para uma pessoa, sempre seguindo as 6 regras da política de atendimento.
+A Selma ajuda o Financeiro a atender pedidos de comprovantes de pagamento. Ela procura o pagamento em uma base de **147.206 registros únicos**, aplica as seis regras de atendimento e prepara um rascunho. A decisão pode ser **enviar o comprovante**, **pedir mais informações** ou **encaminhar o caso ao Financeiro**.
+
+## Apresentação e protótipo
+
+[**Abrir a apresentação da banca no Canva**](https://canva.link/g8jwb0ftr3t8wh8) · [Ver as sete telas](telas_atualizadas/) · [Consultar os resultados](#resultados)
+
+O mapa mostra o piloto proposto para uma área durante 30 dias. Na homologação, uma pessoa do Financeiro confere cada resposta antes de liberá-la para uma caixa de teste. As telas são estáticas e usam dados fictícios. O código deste repositório gera decisões e rascunhos em CSV, sem enviar mensagens.
+
+[![Fluxo da homologação desde o pedido até a aprovação humana e o registro da decisão](telas_atualizadas/00_mapa_do_fluxo.svg)](telas_atualizadas/00_mapa_do_fluxo.svg)
+
+| Tela | O que observar |
+|---|---|
+| [00 · Mapa do fluxo](telas_atualizadas/00_mapa_do_fluxo.svg) | Como o pedido passa pela Selma e chega ao analista. |
+| [01 · Fila de revisão](telas_atualizadas/01_fila_de_revisao.svg) | Como o Financeiro identifica os pedidos que aguardam revisão. |
+| [02 · Detalhe do pedido](telas_atualizadas/02_detalhe_do_pedido.svg) | O que o analista confere antes de aprovar ou editar um rascunho. |
+| [03 · Caso escalado](telas_atualizadas/03_caso_escalado.svg) | Quando o Financeiro precisa assumir o atendimento e registrar o motivo. |
+| [04 · Testes de homologação](telas_atualizadas/04_testes_de_homologacao.svg) | Quais cenários de decisão e segurança precisam passar antes do piloto. |
+| [05 · Painel do piloto](telas_atualizadas/05_painel_do_piloto.svg) | Como acompanhar a concordância com o analista, os envios indevidos e o tempo de resposta. |
+| [06 · Visão de quem pede](telas_atualizadas/06_visao_de_quem_pede.svg) | Como a Selma pede um dado que falta e retoma a conversa no Slack. |
 
 ## O problema
 
@@ -42,7 +58,7 @@ pedido (CSV, Slack, e-mail) ──► extração ──► busca do pagamento �
 
 > Resultados revalidados em 17/12/2026 com a base do desafio, sem chamadas ao Gemini. Os dois CSVs e o relatório de treino reproduziram exatamente os arquivos publicados. A comparação com a API e as premissas de custo são históricas.
 
-| | |
+| Indicador | Resultado |
 |---|---|
 | Registros lidos | 149.947 |
 | Pagamentos únicos depois do tratamento | 147.206 |
@@ -51,14 +67,19 @@ pedido (CSV, Slack, e-mail) ──► extração ──► busca do pagamento �
 | Pedidos sem gabarito respondidos (`predicoes.csv`) | 7.800: 3.900 envios, 1.952 escalados e 1.948 pedidos de informação |
 | Tempo para rodar tudo | 44 segundos na execução de revisão em Linux, sem custo de API |
 | Comparação histórica: Gemini lendo os 200 pedidos do treino no lugar das regras | 100% de acerto, 0 envios indevidos, cerca de US$ 1,89 por mês para 8.000 pedidos |
-| Trabalho na mão hoje, cenário médio | 667 horas por mês (8.000 pedidos × 5 minutos), cerca de 4 pessoas a 168 h por mês |
-| Trabalho que sobra com a Selma | 174 horas por mês (2.002 escalados a 5 minutos e 436 revisões a 1 minuto), uma economia de 493 horas |
 
-Um cuidado: ajustei as regras olhando o treino, então o 100% é otimista. A distribuição das ações nos 8.000 pedidos ficou próxima à do treino, mas isso não comprova que as decisões estejam corretas. As horas são
-estimativas: os 5 minutos por pedido são uma suposição minha, e as premissas completas, com os cenários de 3 e 8
-minutos, estão em [docs/custo.md](docs/custo.md). Mais em
-[resultados/avaliacao_treino.md](resultados/avaliacao_treino.md) e
-[resultados/comparacao_llm.md](resultados/comparacao_llm.md).
+### Impacto mensal estimado
+
+Dos 8.000 pedidos, **5.998 (cerca de 75%)** receberam uma decisão sem escalonamento. Esse grupo inclui 4.000 indicações de envio e 1.998 pedidos de informação. Entre as indicações de envio, 436 exigem revisão humana.
+
+| Cenário médio para 8.000 pedidos | Atendimento manual | Com a Selma | Economia estimada |
+|---|---:|---:|---:|
+| Trabalho do Financeiro | 667 h | 174 h | **493 h** |
+| Custo mensal | R$ 33.730 | R$ 10.182 | **R$ 23.548** |
+
+A projeção considera cinco minutos por pedido manual. Com a Selma, a equipe dedicaria cinco minutos a cada um dos 2.002 casos escalados e um minuto a cada uma das 436 revisões. Essa conta pressupõe revisão por risco em produção. Durante a homologação, a equipe revisaria todas as respostas.
+
+Veja as [premissas de custo e os cenários de 3, 5 e 8 minutos](docs/custo.md), a [avaliação no treino](resultados/avaliacao_treino.md) e a [comparação com o Gemini](resultados/comparacao_llm.md).
 
 ## Validação e confiabilidade dos resultados
 
@@ -121,7 +142,7 @@ python -m pytest
 mypy src --ignore-missing-imports
 ```
 
-O `ruff` confere lint e formatação, com complexidade (C90), exceção genérica (BLE), bugbear (B) e pylint (PL) ligados no `pyproject.toml`. O `complexipy` falha se alguma função passar de 15 de complexidade cognitiva, a mesma métrica do SonarLint. O `pytest` roda 306 testes e falha se a cobertura de linhas e ramos ficar abaixo de 95% (98,67% na execução local de 17/12/2026, com os 306 testes aprovados; a última execução do CI, sem a base, também foi aprovada). O GitHub roda as cinco checagens a cada push. A cobertura indica quanto código foi exercitado, mas não garante, isoladamente, a qualidade da solução. Sem a base privada, os testes de integração que dependem dela são pulados. Os resultados podem variar conforme o ambiente. O comando de cobertura requer `pytest-cov` instalado.
+O `ruff` confere lint e formatação, com complexidade (C90), exceção genérica (BLE), bugbear (B) e pylint (PL) ligados no `pyproject.toml`. O `complexipy` falha se alguma função passar de 15 de complexidade cognitiva, a mesma métrica do SonarLint. O `pytest` roda 306 testes e falha se a cobertura de linhas e ramos ficar abaixo de 95% (98,67% na execução local de 17/12/2026, com os 306 testes aprovados). O GitHub roda as cinco checagens a cada push. A cobertura indica quanto código foi exercitado, mas não garante, isoladamente, a qualidade da solução. Sem a base privada, os testes de integração que dependem dela são pulados. Os resultados podem variar conforme o ambiente. O comando de cobertura requer `pytest-cov` instalado.
 
 ### 6. Gemini (opcional)
 
@@ -196,6 +217,7 @@ src/tratamento/     leitura e limpeza dos comprovantes (pipeline em consolidacao
 src/agente/         pedidos, extração, decisão, conversa, resposta, segurança e tipos
 src/texto.py        funções de texto usadas pelos dois domínios
 src/cadastro.py     leitura de centros_de_custo.xlsx, usada pelos dois domínios
+telas_atualizadas/  sete telas do protótipo em SVG
 testes/             testes automatizados
 resultados/         predicoes.csv, avaliação no treino e comparação com o Gemini
 docs/               arquitetura, parâmetros, qualidade dos dados, segurança, uso de IA e custo
@@ -208,6 +230,7 @@ executar.py         roda tudo de uma vez
 
 | Entrega | Arquivo |
 |---|---|
+| Apresentação e telas do protótipo | [Guia da demonstração](#apresentação-e-protótipo) |
 | Predições dos 7.800 pedidos | [resultados/predicoes.csv](resultados/predicoes.csv) |
 | Decisões de arquitetura e onde entra a pessoa | [docs/arquitetura.md](docs/arquitetura.md) |
 | Relatório de qualidade dos dados | [docs/qualidade_dados.md](docs/qualidade_dados.md) |
@@ -246,16 +269,3 @@ O `predicoes.csv` tem as mesmas colunas do CSV de treino: `id_pedido`, `acao`, `
 - O CSV de entrega mantém as seis colunas do contrato do treino; o detalhado contém também as colunas de diagnóstico. O pipeline verifica IDs únicos, cobertura e quantidade antes da exportação.
 - Para avaliar a revisão com os dados privados, rode `python executar.py --saida resultados_revisao` para reproduzir a avaliação sem sobrescrever os resultados anteriores (use `OLX_LLM=nenhum` para desativar chamadas externas).
 - Qualidade de código: nenhuma função passa de 15 de complexidade cognitiva, não há `except Exception`, e a cobertura mínima de 95% é exigida no CI. Os comandos estão na seção "Testes e cobertura de código".
-
-## apresentação para Banca e algumas telas feitas — telas atualizadas
-
-[**Abrir apresentação do Canva**](https://canva.link/g8jwb0ftr3t8wh8)
-
-As sete telas atualizadas do fluxo da Selma estão organizadas no pacote complementar `selma_telas_atualizadas.zip`:
-- Mapa do fluxo
-- Fila de revisão
-- Detalhe do pedido
-- Caso escalado
-- Testes de homologação
-- Painel do piloto
-- Visão de quem pede
