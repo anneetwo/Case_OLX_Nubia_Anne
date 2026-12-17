@@ -120,7 +120,7 @@ python -m pytest
 mypy src --ignore-missing-imports
 ```
 
-O `ruff` confere lint e formatação, com complexidade (C90), exceção genérica (BLE), bugbear (B) e pylint (PL) ligados no `pyproject.toml`. O `complexipy` falha se alguma função passar de 15 de complexidade cognitiva, a mesma métrica do SonarLint. O `pytest` roda 268 testes e falha se a cobertura de linhas e ramos ficar abaixo de 95% (hoje está em 98,6%). O GitHub roda as cinco checagens a cada push. A cobertura indica quanto código foi exercitado, mas não garante, isoladamente, a qualidade da solução. Sem a base privada, os testes de integração que dependem dela são pulados. Os resultados podem variar conforme o ambiente. O comando de cobertura requer `pytest-cov` instalado.
+O `ruff` confere lint e formatação, com complexidade (C90), exceção genérica (BLE), bugbear (B) e pylint (PL) ligados no `pyproject.toml`. O `complexipy` falha se alguma função passar de 15 de complexidade cognitiva, a mesma métrica do SonarLint. O `pytest` roda 306 testes e falha se a cobertura de linhas e ramos ficar abaixo de 95% (hoje está em 98,7% com a base privada e 98,6% no CI, sem ela). O GitHub roda as cinco checagens a cada push. A cobertura indica quanto código foi exercitado, mas não garante, isoladamente, a qualidade da solução. Sem a base privada, os testes de integração que dependem dela são pulados. Os resultados podem variar conforme o ambiente. O comando de cobertura requer `pytest-cov` instalado.
 
 ### 6. Gemini (opcional)
 
@@ -178,12 +178,12 @@ o banco não deve ser compartilhado ou publicado.
 
 ## Engenharia
 
-- **Testes:** 78 cenários de teste automatizados, cobrindo os leitores, o tratamento, as 6 regras, a memória de conversa, a
-  segurança e um teste de integração na base real. Eles rodam no GitHub Actions a cada push.
+- **Testes:** 306 testes automatizados, cobrindo os leitores, o tratamento, as 6 regras, a memória de conversa, a
+  segurança, cada bloqueio da trava final e dois testes de integração na base real. Eles rodam no GitHub Actions a cada push.
 - **Tipos:** a decisão e os campos do pedido têm o formato declarado em `src/agente/tipos.py`, conferido pelo `mypy`.
 - **Tratamento como pipeline:** etapas pequenas encadeadas com `.pipe()`, sem estado global. As métricas de qualidade
   ficam em funções separadas.
-- **Segurança:** uma trava final refaz as regras 1, 2 e 4 antes de cada envio. O texto enviado ao modelo exclui os metadados do solicitante e passa por mascaramento de e-mails e números longos; texto livre pode conter outros dados pessoais. A chave da API só existe como variável de ambiente.
+- **Segurança:** uma trava final refaz as regras 1, 2 e 4 antes de cada envio e barra qualquer resposta com conta, código de barras, CPF ou CNPJ, inclusive formatados com pontos. O texto enviado ao modelo exclui os metadados do solicitante e passa por mascaramento de e-mails, números longos e CPF/CNPJ; texto livre pode conter outros dados pessoais. O histórico enviado ao modelo guarda no máximo 5 turnos e é apagado quando a pessoa muda de assunto. A chave da API só existe como variável de ambiente.
 - **Parâmetros num lugar só:** tudo o que dá para ajustar sem mexer na lógica está em `src/agente/parametros.py`.
 
 ## Organização das pastas
@@ -239,7 +239,8 @@ O `predicoes.csv` tem as mesmas colunas do CSV de treino: `id_pedido`, `acao`, `
 - Datas de pedidos sem ano explícito usam o ano da solicitação; mês/ano e datas inválidas são tratados separadamente. A consolidação da base do case continua limitada a 2026.
 - Centros de custo carregam a origem da evidência. Frequência, cadastro aproximado ou ausência de informação não autorizam envio.
 - O indicador interno `envio_automatico_permitido` só pode ser verdadeiro depois da trava de segurança e sem pendência de revisão; não executa nenhum envio.
-- A memória tem escopo de pedido em aberto e é limpa ao concluir/escalar. Uma revisão pendente permanece no segundo turno.
+- A memória tem escopo de pedido em aberto e é limpa ao concluir/escalar ou ao mudar de assunto. Uma revisão pendente permanece no segundo turno.
+- Fornecedor citado por uma palavra só ("da Tecnologia") pode virar envio previsto, mas sempre com revisão, nunca automático.
 - Os CSVs mantêm as seis colunas do contrato do treino. O pipeline verifica IDs únicos, cobertura e quantidade antes da exportação.
 - Para avaliar a revisão com os dados privados, rode `python executar.py --saida resultados_revisao` para reproduzir a avaliação sem sobrescrever os resultados anteriores (use `OLX_LLM=nenhum` para desativar chamadas externas).
 - Qualidade de código: nenhuma função passa de 15 de complexidade cognitiva, não há `except Exception`, e a cobertura mínima de 95% é exigida no CI. Os comandos estão na seção "Testes e cobertura de código".
