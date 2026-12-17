@@ -172,3 +172,18 @@ def test_modo_sempre_usa_so_a_leitura_do_llm(pagamentos, cadastro_xlsx):
     assert (
         d["acao"] == "enviar" and d["protocolo"] == "PAG-2026-000001" and d["revisar"]
     )
+
+
+def test_conflito_entre_vias_nao_pode_ser_enviado(pagamentos, cadastro_xlsx):
+    conflitante = pagamentos.copy()
+    alvo = conflitante["protocolo"] == "PAG-2026-000001"
+    conflitante.loc[alvo, "duplicidade_conflitante"] = True
+    d = decide(
+        conflitante,
+        cadastro_xlsx,
+        "Preciso do comprovante da Vanguarda Tecnologia Ltda (1.500,00).",
+    )
+    assert d["acao"] == "pedir_informacao"
+    assert d["motivo"] == "duplicidade_conflitante"
+    assert d["revisar"] and not d["envio_automatico_permitido"]
+    assert d["protocolo"] == "" and d["arquivo"] == ""
