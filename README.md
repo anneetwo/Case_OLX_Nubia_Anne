@@ -93,14 +93,19 @@ python executar.py
 Isso limpa os dados, roda a Selma nos 8.000 pedidos e grava em `resultados/` o `predicoes.csv`, o
 `predicoes_detalhado.csv` e a `avaliacao_treino.md`.
 
-**4. Rode os testes:**
+**4. Rode os testes e as checagens de qualidade:**
 
 ```bash
-python -m pytest testes
+pip install -r requirements-dev.txt
+ruff check .            # lint (regras em pyproject.toml)
+ruff format --check .   # formatação
+complexipy              # complexidade cognitiva de cada função (máximo 15, como o SonarLint)
+python -m pytest        # 268 testes, cobertura mínima de 95% (hoje 98%)
+mypy src --ignore-missing-imports
 ```
 
 Sem a base, os testes rodam com dados de exemplo e só os 2 de integração, que precisam da base real, são pulados.
-O GitHub roda os testes e a checagem de tipos (`mypy src`) a cada push.
+O GitHub roda as cinco checagens a cada push; se uma falhar, o build fica vermelho.
 
 **5. (Opcional) Ligue o Gemini.** Sem chave, a Selma funciona só com regras, e foi assim que as predições foram
 geradas. Com uma chave gratuita do [Google AI Studio](https://aistudio.google.com/apikey):
@@ -212,4 +217,4 @@ O `predicoes.csv` tem as mesmas colunas do CSV de treino: `id_pedido`, `acao`, `
 - A memória tem escopo de pedido em aberto e é limpa ao concluir/escalar. Uma revisão pendente permanece no segundo turno.
 - Os CSVs mantêm as seis colunas do contrato do treino. O pipeline verifica IDs únicos, cobertura e quantidade antes da exportação.
 - Para avaliar a revisão com os dados privados, rode `python executar.py --saida resultados_revisao` para reproduzir a avaliação sem sobrescrever os resultados anteriores (use `OLX_LLM=nenhum` para desativar chamadas externas).
-- Qualidade de código: `pip install -r requirements-dev.txt`, `ruff check src testes scripts executar.py`, `ruff format --check src testes scripts executar.py`, `mypy src --ignore-missing-imports` e `python -m pytest testes -q`.
+- Qualidade de código: nenhuma função passa de 15 de complexidade cognitiva (`complexipy`), o `ruff` roda com complexidade (C90), exceção genérica (BLE), bugbear (B) e pylint (PL), não há `except Exception`, e a cobertura mínima de 95% é exigida no CI. Os comandos estão no passo 4 de "Como rodar".
