@@ -1,8 +1,11 @@
 # Qualidade dos dados
 
+Este relatório descreve o que foi lido, o que foi consolidado, quais inconsistências foram encontradas e como cada tipo de problema foi tratado. A prioridade foi preservar pagamentos recuperáveis e **não inventar valores ou datas quando não havia evidência suficiente**.
+
+
 Esses números saem do arquivo `resultados/intermediarios/qa_resumo.csv`, que é gerado toda vez que rodo `python executar.py`.
 
-## Resumo
+## 1. Resultado da leitura e consolidação
 
 Li 149.947 registros nas três origens (o enunciado fala em 150.000). Descartei 900 que não tinham protocolo e juntei
 1.841 cópias e segundas vias. Fiquei com 147.206 pagamentos diferentes.
@@ -10,7 +13,7 @@ Li 149.947 registros nas três origens (o enunciado fala em 150.000). Descartei 
 Também ficaram de fora 68 linhas de TXT tão estragadas que não sobrou nem o protocolo. Elas aparecem no resumo
 como `txt_linhas_perdidas`.
 
-## Problemas que encontrei e o que fiz
+## 2. Problemas encontrados e tratamentos aplicados
 
 | Problema | Onde | Quantos | O que fiz |
 |---|---|---|---|
@@ -39,13 +42,13 @@ como `txt_linhas_perdidas`.
 | Nome do fornecedor com erro de digitação (`Enenharia`) ou CNPJ sem os zeros da frente | todas | 2.725 nomes diferentes do cadastro | Acho o fornecedor pelo CNPJ, depois pelo nome e depois por nome parecido |
 | Fornecedor que não está no cadastro | todas | 925 pagamentos | Uso o centro de custo que mais aparece para aquele CNPJ |
 
-## O que só marquei, sem corrigir
+## 3. Inconsistências mantidas para revisão
 
 - 325 valores que podem estar em centavos.
 - 21 datas corrigidas em que os protocolos vizinhos tinham datas diferentes (usei a do anterior).
 - 1.450 pagamentos sem valor. Eles continuam na base, e o agente ainda consegue achá-los pelo fornecedor e pela data.
 
-## Conferências que rodam sozinhas
+## 4. Verificações automáticas de consistência
 
 - Depois de juntar as cópias, cada protocolo aparece uma vez só.
 - O centro de custo e sua origem são registrados; evidências frágeis ou desconhecidas não autorizam envio.
@@ -55,6 +58,6 @@ como `txt_linhas_perdidas`.
   escolhi é o mesmo.
 
 
-## Nota da revisão
+## 5. Observações da revisão
 
 A coluna cc_origem distingue comprovante, cadastro, cadastro aproximado, frequência e desconhecido. Os dois últimos tipos de inferência frágil (frequência e cadastro aproximado) e a origem desconhecida exigem escalonamento. O resumo de qualidade foi regenerado com a base original e confirmou 149.947 registros lidos e 147.206 pagamentos únicos.
