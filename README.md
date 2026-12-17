@@ -247,7 +247,7 @@ O `predicoes.csv` tem as mesmas colunas do CSV de treino: `id_pedido`, `acao`, `
 - Para avaliar a revisão com os dados privados, rode `python executar.py --saida resultados_revisao` para reproduzir a avaliação sem sobrescrever os resultados anteriores (use `OLX_LLM=nenhum` para desativar chamadas externas).
 - Qualidade de código: nenhuma função passa de 15 de complexidade cognitiva, não há `except Exception`, e a cobertura mínima de 95% é exigida no CI. Os comandos estão na seção "Testes e cobertura de código".
 
-## Protótipo visual — telas atualizadas
+## apresentação para Banca e algumas telas feitas — telas atualizadas
 
 [**Abrir protótipo no Canva**](https://canva.link/g8jwb0ftr3t8wh8)
 
