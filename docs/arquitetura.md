@@ -1,6 +1,9 @@
 # Arquitetura da Selma
 
-## O caminho de um pedido
+Este documento apresenta o fluxo de ponta a ponta, a responsabilidade de cada componente e os pontos em que uma pessoa precisa participar. A separação central é: **as regras determinísticas identificam, autorizam e decidem; o LLM apenas ajuda a interpretar pedidos quando necessário**.
+
+
+## 1. Fluxo de um pedido
 
 ```
 comprovantes (XML, TXT, Excel)               pedidos (CSV, Slack, e-mail)
@@ -17,7 +20,7 @@ comprovantes (XML, TXT, Excel)               pedidos (CSV, Slack, e-mail)
                                  enviar     pedir informação     escalar (vai para o financeiro)
 ```
 
-## Por que fiz cada parte desse jeito
+## 2. Componentes e decisões de arquitetura
 
 **Leitura dos arquivos (`src/tratamento/leitores.py`).** Fiz um leitor para cada formato, e todos devolvem o
 registro no mesmo formato. Como os arquivos não seguem o layout direito, cada leitor tem um plano B: XML quebrado
@@ -55,7 +58,7 @@ cada pedido da base como avulso, porque é assim que eles vêm no case.
 **Organização das pastas.** `src/tratamento` e `src/agente` são dois domínios que não importam nada um do outro. O que
 os dois usam (funções de texto e a leitura do cadastro) fica na pasta de cima: `src/texto.py` e `src/cadastro.py`.
 
-## O que eu pensei e não usei
+## 3. Alternativas avaliadas e descartadas
 
 - **Deixar a IA decidir cada pedido.** Sairia mais caro e mais lento, e o resultado poderia mudar de uma vez para
   outra. Mandar comprovante para quem não pode é o erro mais grave, então não quis deixar isso nas mãos de um modelo.
@@ -65,7 +68,7 @@ os dois usam (funções de texto e a leitura do cadastro) fica na pasta de cima:
 - **Aceitar qualquer nome parecido.** Testei e vi que "Oásis Comércio", que não existe, virava "Cais Comércio". Agora
   o nome precisa ser parecido palavra por palavra.
 
-## Onde entra uma pessoa
+## 4. Pontos de intervenção humana
 
 1. Tudo o que é escalado vai para o financeiro: pedido sem comprovante, pessoa de outra área e folha pedida por
    quem não é de RH ou Finanças. É mais ou menos um quarto dos pedidos. Nesses casos, a resposta não mostra nada do pagamento.
@@ -75,7 +78,7 @@ os dois usam (funções de texto e a leitura do cadastro) fica na pasta de cima:
 3. Quando o agente pergunta a data ou o valor, ele não lista as opções, porque ainda não sabe se a pessoa pode vê-las.
 4. Os dados duvidosos não são corrigidos no chute. Ficam marcados para o financeiro olhar na origem.
 
-## Segurança
+## 5. Controles de segurança
 
 - A área de quem pede sempre vem do cadastro. O que a pessoa escreve na assinatura não vale.
 - Quem não está no cadastro tem o pedido escalado.
@@ -87,6 +90,6 @@ os dois usam (funções de texto e a leitura do cadastro) fica na pasta de cima:
 - Os detalhes, incluindo prompt injection e o que vai para fora da empresa, estão em [seguranca.md](seguranca.md).
 
 
-## Nota da revisão
+## 6. Limites e observações para produção
 
 O Pydantic AI estrutura a extração, não autoriza pagamentos. A memória em RAM separa os campos do pedido em aberto do histórico das chamadas ao modelo, limpa o contexto após uma conclusão e preserva a exigência de revisão. SQLite permite retomar o contexto em execução sequencial local. Autenticação do canal, expiração, criptografia e concorrência ficam para integração real.
