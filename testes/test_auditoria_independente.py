@@ -67,7 +67,7 @@ def test_comparacao_auditoria_ignora_protocolo_quando_pede_informacao(tmp_path):
     assert saida.exists()
 
 
-def test_comparacao_exige_protocolo_em_enviar_e_escalar(tmp_path):
+def test_comparacao_exige_protocolo_em_enviar(tmp_path):
     revisao = pd.DataFrame(
         [
             {
@@ -96,3 +96,36 @@ def test_comparacao_exige_protocolo_em_enviar_e_escalar(tmp_path):
 
     with pytest.raises(ValueError, match="Informe o protocolo"):
         comparar_auditoria(str(revisao_path), str(chave_path), str(tmp_path / "relatorio.md"))
+
+
+def test_escalonamento_sem_pagamento_pode_ficar_sem_protocolo(tmp_path):
+    revisao = pd.DataFrame(
+        [
+            {
+                "audit_id": "AUD-0001",
+                "acao_esperada": "escalar",
+                "protocolo_esperado": "",
+                "justificativa_revisor": "Nenhum pagamento encontrado.",
+            }
+        ]
+    )
+    chave = pd.DataFrame(
+        [
+            {
+                "audit_id": "AUD-0001",
+                "id_pedido": "P1",
+                "acao_prevista": "escalar",
+                "protocolo_previsto": "",
+                "motivo_previsto": "sem_comprovante",
+            }
+        ]
+    )
+    revisao_path = tmp_path / "revisao.csv"
+    chave_path = tmp_path / "chave.csv"
+    revisao.to_csv(revisao_path, index=False)
+    chave.to_csv(chave_path, index=False)
+
+    resultado = comparar_auditoria(
+        str(revisao_path), str(chave_path), str(tmp_path / "relatorio.md")
+    )
+    assert resultado["acuracia_completa"] == 1.0
