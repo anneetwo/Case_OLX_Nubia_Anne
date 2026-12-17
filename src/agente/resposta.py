@@ -59,69 +59,88 @@ def primeiro_nome(nome):
     return str(nome).split()[0] if nome else ""
 
 
+def linhas_envio(decisao: Decisao, oi):
+    pagamento = decisao["pagamento"]
+    forma = forma_pagamento(pagamento["forma"], pagamento["conta"])
+    fornecedor = str(pagamento["fav_canonico"]).rstrip(".")
+    valor = formatar_valor(pagamento["valor"])
+    quanto = (
+        f"no valor de {valor}" if valor else "(o valor não aparece no nosso registro)"
+    )
+    destino = destino_mascarado(pagamento["conta"], forma)
+    return [
+        f"{oi} Segue o comprovante do pagamento para a {fornecedor}.",
+        f"Foi feito em {formatar_data(pagamento['data'])}, {quanto} ({destino}).",
+        f"Protocolo {pagamento['protocolo']}.",
+        "Qualquer coisa, é só me chamar.",
+    ]
+
+
+def de_quem(decisao: Decisao, info):
+    """'a folha', 'a <fornecedor citado>' ou 'esse fornecedor'."""
+    if info.get("folha"):
+        return "a folha"
+    if decisao.get("fornecedor_txt"):
+        return f"a {limpar_texto_pedido(decisao['fornecedor_txt'])}"
+    return "esse fornecedor"
+
+
+def de_quando(info):
+    """' em março', ' em 10/03/2026' ou ''."""
+    if info.get("mes"):
+        return f" em {NOME_MES[info['mes']]}"
+    if info.get("data"):
+        return f" em {formatar_data(info['data'])}"
+    return ""
+
+
+def linhas_pergunta(decisao: Decisao, oi):
+    falta = O_QUE_FALTA.get(decisao.get("falta", ""), "a data ou o valor")
+    motivo = decisao.get("motivo")
+    if motivo == "campo_invalido":
+        return [
+            f"{oi} Não consegui validar {falta}.",
+            "Você pode confirmar essa informação?",
+        ]
+    if motivo == "sem_identificacao":
+        return [
+            f"{oi} Para eu achar o comprovante, preciso de um pouco mais de informação.",
+            "Você me passa o nome do fornecedor, a data e o valor do pagamento?",
+        ]
+    info: Campos | dict = decisao.get("info") or {}
+    return [
+        f"{oi} Preciso confirmar o pagamento para {de_quem(decisao, info)}{de_quando(info)}.",
+        f"Você consegue me passar {falta} do que você precisa? "
+        "Assim eu te mando o comprovante certo.",
+    ]
+
+
+def linhas_escalar(decisao: Decisao, oi):
+    if decisao.get("motivo") == "sem_comprovante":
+        primeira = "Procurei aqui e não encontrei nenhum comprovante que bata com o seu pedido."
+    else:
+        primeira = (
+            "Esse comprovante precisa passar pelo financeiro antes de ser enviado."
+        )
+    return [
+        f"{oi} {primeira}",
+        "O Financeiro vai analisar o pedido e retornar assim que possível.",
+    ]
+
+
+RESPOSTA_POR_ACAO = {
+    "enviar": linhas_envio,
+    "pedir_informacao": linhas_pergunta,
+    "escalar": linhas_escalar,
+}
+
+
 def rascunho(decisao: Decisao) -> str:
     nome = primeiro_nome(decisao.get("solicitante"))
     oi = f"Oi, {nome}!" if nome else "Oi!"
-    acao, motivo = decisao["acao"], decisao.get("motivo")
-
-    if acao == "enviar":
-        pagamento = decisao["pagamento"]
-        forma = forma_pagamento(pagamento["forma"], pagamento["conta"])
-        fornecedor = str(pagamento["fav_canonico"]).rstrip(".")
-        valor = formatar_valor(pagamento["valor"])
-        quanto = (
-            f"no valor de {valor}"
-            if valor
-            else "(o valor não aparece no nosso registro)"
+    linhas = RESPOSTA_POR_ACAO.get(decisao["acao"], linhas_escalar)(decisao, oi)
+    if len(linhas) > MAX_LINHAS_RESPOSTA:
+        raise ValueError(
+            f"resposta com {len(linhas)} linhas; o máximo é {MAX_LINHAS_RESPOSTA}"
         )
-        linhas = [
-            f"{oi} Segue o comprovante do pagamento para a {fornecedor}.",
-            f"Foi feito em {formatar_data(pagamento['data'])}, {quanto} ({destino_mascarado(pagamento['conta'], forma)}).",
-            f"Protocolo {pagamento['protocolo']}.",
-            "Qualquer coisa, é só me chamar.",
-        ]
-    elif acao == "pedir_informacao":
-        info: Campos | dict = decisao.get("info") or {}
-        if motivo == "campo_invalido":
-            linhas = [
-                f"{oi} Não consegui validar {O_QUE_FALTA.get(decisao.get('falta', ''), 'a data ou o valor')}.",
-                "Você pode confirmar essa informação?",
-            ]
-        elif motivo == "sem_identificacao":
-            linhas = [
-                f"{oi} Para eu achar o comprovante, preciso de um pouco mais de informação.",
-                "Você me passa o nome do fornecedor, a data e o valor do pagamento?",
-            ]
-        else:
-            if info.get("folha"):
-                quem = "a folha"
-            elif decisao.get("fornecedor_txt"):
-                quem = f"a {limpar_texto_pedido(decisao['fornecedor_txt'])}"
-            else:
-                quem = "esse fornecedor"
-            quando = ""
-            mes, data = info.get("mes"), info.get("data")
-            if mes:
-                quando = f" em {NOME_MES[mes]}"
-            elif data:
-                quando = f" em {formatar_data(data)}"
-            linhas = [
-                f"{oi} Preciso confirmar o pagamento para {quem}{quando}.",
-                (
-                    f"Você consegue me passar {O_QUE_FALTA.get(decisao.get('falta', ''), 'a data ou o valor')} do que você precisa? "
-                    "Assim eu te mando o comprovante certo."
-                ),
-            ]
-    else:
-        if motivo == "sem_comprovante":
-            linhas = [
-                f"{oi} Procurei aqui e não encontrei nenhum comprovante que bata com o seu pedido.",
-                "O Financeiro vai analisar o pedido e retornar assim que possível.",
-            ]
-        else:
-            linhas = [
-                f"{oi} Esse comprovante precisa passar pelo financeiro antes de ser enviado.",
-                "O Financeiro vai analisar o pedido e retornar assim que possível.",
-            ]
-    assert len(linhas) <= MAX_LINHAS_RESPOSTA
     return "\n".join(linhas)

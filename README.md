@@ -113,11 +113,14 @@ No Windows, com o ambiente virtual ativo:
 ```cmd
 python -m pip install -r requirements-dev.txt
 set OLX_LLM=nenhum
-python -m pytest testes -q
-python -m pytest testes -q --cov=src --cov-report=term-missing
+ruff check .
+ruff format --check .
+complexipy
+python -m pytest
+mypy src --ignore-missing-imports
 ```
 
-A revisão anterior reportou 78 cenários de teste e cobertura de 94,35%. A cobertura indica quanto código foi exercitado, mas não garante, isoladamente, a qualidade da solução. Sem a base privada, os testes de integração que dependem dela são pulados. Os resultados podem variar conforme o ambiente. O comando de cobertura requer `pytest-cov` instalado.
+O `ruff` confere lint e formatação, com complexidade (C90), exceção genérica (BLE), bugbear (B) e pylint (PL) ligados no `pyproject.toml`. O `complexipy` falha se alguma função passar de 15 de complexidade cognitiva, a mesma métrica do SonarLint. O `pytest` roda 268 testes e falha se a cobertura de linhas e ramos ficar abaixo de 95% (hoje está em 98,6%). O GitHub roda as cinco checagens a cada push. A cobertura indica quanto código foi exercitado, mas não garante, isoladamente, a qualidade da solução. Sem a base privada, os testes de integração que dependem dela são pulados. Os resultados podem variar conforme o ambiente. O comando de cobertura requer `pytest-cov` instalado.
 
 ### 6. Gemini (opcional)
 
@@ -239,4 +242,4 @@ O `predicoes.csv` tem as mesmas colunas do CSV de treino: `id_pedido`, `acao`, `
 - A memória tem escopo de pedido em aberto e é limpa ao concluir/escalar. Uma revisão pendente permanece no segundo turno.
 - Os CSVs mantêm as seis colunas do contrato do treino. O pipeline verifica IDs únicos, cobertura e quantidade antes da exportação.
 - Para avaliar a revisão com os dados privados, rode `python executar.py --saida resultados_revisao` para reproduzir a avaliação sem sobrescrever os resultados anteriores (use `OLX_LLM=nenhum` para desativar chamadas externas).
-- Qualidade de código: `pip install -r requirements-dev.txt`, `ruff check src testes scripts executar.py`, `ruff format --check src testes scripts executar.py`, `mypy src --ignore-missing-imports` e `python -m pytest testes -q`.
+- Qualidade de código: nenhuma função passa de 15 de complexidade cognitiva, não há `except Exception`, e a cobertura mínima de 95% é exigida no CI. Os comandos estão na seção "Testes e cobertura de código".

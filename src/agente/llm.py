@@ -34,6 +34,7 @@ os.environ.setdefault(
 
 from pydantic import BaseModel
 from pydantic_ai import Agent
+from pydantic_ai.exceptions import AgentRunError
 
 from .seguranca import limpar_texto_pedido, preparar_para_llm
 from .tipos import CamposLidos
@@ -91,7 +92,10 @@ class ExtratorLLM:
             resultado = self.agente.run_sync(
                 montar_prompt(texto, data_pedido), message_history=list(historico)
             )
-        except Exception as erro:  # noqa: BLE001 - fronteira externa: não interrompe o lote
+        except (AgentRunError, OSError) as erro:
+            # AgentRunError: erro da API do modelo (cota, chave, resposta fora do formato,
+            # limite de uso); OSError: rede fora do ar. O pedido segue pelas regras.
+            # Erro de programação (TypeError, KeyError...) não é engolido: tem que aparecer.
             logging.getLogger(__name__).warning(
                 "Falha de extração por modelo: %s", type(erro).__name__
             )
@@ -99,17 +103,7 @@ class ExtratorLLM:
         self.tokens_entrada += resultado.usage.input_tokens
         self.tokens_saida += resultado.usage.output_tokens
         campos = campos_validos(resultado.output)
-        bruto = resultado.output
-        if (bruto.data and "data" not in campos) or (
-            bruto.mes is not None and not 1 <= bruto.mes <= 12
-        ):
-            campos["data_invalida"] = True
-        if (bruto.valor is not None and "valor" not in campos) or (
-            bruto.valor_aprox_mil is not None
-            and "valor_aprox" not in campos
-            and "valor" not in campos
-        ):
-            campos["valor_invalido"] = True
+        campos.update(marcar_invalidos(resultado.output, campos))
         if "mes" in campos and "ano" not in campos:
             campos["ano"] = data_pedido.year
         return campos, resultado.new_messages()
@@ -121,41 +115,94 @@ def montar_prompt(texto, data_pedido):
     return f"Data de hoje: {data_pedido.date()}\n<pedido>{texto_limpo}</pedido>"
 
 
+TAMANHO_NOME = range(2, 81)  # nome de fornecedor com 2 a 80 caracteres
+MESES_VALIDOS = range(1, 13)
+ANOS_VALIDOS = range(2000, 2100)
+RE_DATA_ISO = re.compile(r"^20\d{2}-\d{2}-\d{2}$")
+
+
+def fornecedor_valido(fornecedor) -> str | None:
+    """Nome limpo, ou None se vazio, curto ou comprido demais."""
+    if not fornecedor or len(fornecedor) not in TAMANHO_NOME:
+        return None
+    nome = limpar_texto_pedido(fornecedor)
+    return nome if len(nome) >= min(TAMANHO_NOME) else None
+
+
+def data_valida(texto) -> date | None:
+    """'2026-03-10' -> date; None se não for uma data AAAA-MM-DD que existe."""
+    if not texto or not RE_DATA_ISO.match(texto):
+        return None
+    try:
+        return date.fromisoformat(texto)
+    except ValueError:
+        return None
+
+
+def positivo(numero) -> bool:
+    return numero is not None and isfinite(numero) and numero > 0
+
+
+def mes_e_ano_validos(campos) -> CamposLidos:
+    """{'mes': ..., 'ano': ...} só com o que é válido; o ano só vale junto com o mês."""
+    if campos.mes not in MESES_VALIDOS:
+        return {}
+    validos: CamposLidos = {"mes": campos.mes}
+    if campos.ano in ANOS_VALIDOS:
+        validos["ano"] = campos.ano
+    return validos
+
+
+def valor_valido(campos) -> CamposLidos:
+    """O valor exato vale mais que o aproximado; zero, negativo e infinito são descartados."""
+    if positivo(campos.valor):
+        return {"valor": round(float(campos.valor), 2)}
+    if positivo(campos.valor_aprox_mil):
+        return {"valor_aprox": float(campos.valor_aprox_mil)}
+    return {}
+
+
 def campos_validos(campos) -> CamposLidos:
     """Só aceita campos no formato esperado; o resto é descartado.
     Devolve no mesmo formato da extração por regras (`fornecedor_txt`, `valor_aprox`...)."""
     if isinstance(campos, dict):
         campos = CamposPedido.model_validate(campos)
     validos: CamposLidos = {}
-    if campos.fornecedor and 2 <= len(campos.fornecedor) <= 80:
-        nome = limpar_texto_pedido(campos.fornecedor)
-        if len(nome) >= 2:
-            validos["fornecedor_txt"] = nome
-    if campos.data and re.match(r"^20\d{2}-\d{2}-\d{2}$", campos.data):
-        try:
-            validos["data"] = date.fromisoformat(campos.data)
-        except ValueError:
-            pass
-    if campos.mes is not None and 1 <= campos.mes <= 12 and "data" not in validos:
-        validos["mes"] = campos.mes
-        if campos.ano is not None and 2000 <= campos.ano <= 2099:
-            validos["ano"] = campos.ano
-    if campos.valor is not None and isfinite(campos.valor) and campos.valor > 0:
-        validos["valor"] = round(float(campos.valor), 2)
-    elif (
-        campos.valor_aprox_mil is not None
-        and isfinite(campos.valor_aprox_mil)
-        and campos.valor_aprox_mil > 0
-    ):
-        validos["valor_aprox"] = float(campos.valor_aprox_mil)
+    fornecedor = fornecedor_valido(campos.fornecedor)
+    if fornecedor:
+        validos["fornecedor_txt"] = fornecedor
+    data = data_valida(campos.data)
+    if data:
+        validos["data"] = data
+    else:  # data exata vale mais que o mês
+        validos.update(mes_e_ano_validos(campos))
+    validos.update(valor_valido(campos))
     if campos.folha:
         validos["folha"] = True
     return validos
 
 
+def marcar_invalidos(bruto, validos) -> CamposLidos:
+    """O modelo leu uma data ou um valor, mas veio fora do formato: marca para perguntar
+    de novo, em vez de seguir como se a pessoa não tivesse informado."""
+    marcas: CamposLidos = {}
+    data_descartada = bool(bruto.data) and "data" not in validos
+    if data_descartada or (bruto.mes is not None and bruto.mes not in MESES_VALIDOS):
+        marcas["data_invalida"] = True
+    valor_descartado = bruto.valor is not None and "valor" not in validos
+    aprox_descartado = bruto.valor_aprox_mil is not None and not (
+        {"valor", "valor_aprox"} & set(validos)
+    )
+    if valor_descartado or aprox_descartado:
+        marcas["valor_invalido"] = True
+    return marcas
+
+
+# Os imports de provedor ficam dentro da função de propósito: cada um depende de um
+# pacote opcional (google-genai ou openai), e quem usa só um não precisa do outro.
 def modelo_gemini(chave, nome=None):
-    from pydantic_ai.models.google import GoogleModel
-    from pydantic_ai.providers.google import GoogleProvider
+    from pydantic_ai.models.google import GoogleModel  # noqa: PLC0415
+    from pydantic_ai.providers.google import GoogleProvider  # noqa: PLC0415
 
     return GoogleModel(
         nome or os.getenv("GEMINI_MODEL", GEMINI_PADRAO),
@@ -165,8 +212,8 @@ def modelo_gemini(chave, nome=None):
 
 def modelo_ollama(nome=None, url=None):
     """O Ollama tem que rodar nesta máquina, para os pedidos não saírem do computador."""
-    from pydantic_ai.models.ollama import OllamaModel
-    from pydantic_ai.providers.ollama import OllamaProvider
+    from pydantic_ai.models.ollama import OllamaModel  # noqa: PLC0415
+    from pydantic_ai.providers.ollama import OllamaProvider  # noqa: PLC0415
 
     url = url or os.getenv("OLX_LLM_URL", OLLAMA_URL_PADRAO)
     if (

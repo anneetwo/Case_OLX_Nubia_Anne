@@ -1,4 +1,4 @@
-# Roda os testes e a checagem de tipos a cada push e a cada pull request.
+# Roda lint, formatação, complexidade, testes com cobertura e tipos a cada push e a cada pull request.
 # A base do case não está no repositório, então o teste de integração é pulado aqui;
 # os outros testes usam dados de exemplo criados dentro dos próprios testes.
 name: testes
@@ -25,7 +25,9 @@ jobs:
         run: ruff check src testes scripts executar.py
       - name: Ruff (formatação)
         run: ruff format --check src testes scripts executar.py
-      - name: Testes
-        run: python -m pytest testes -q --cov=src --cov-report=term-missing
+      - name: Complexidade cognitiva (máximo 15 por função, como o SonarLint)
+        run: complexipy
+      - name: Testes e cobertura (mínimo 95%, configurado no pyproject.toml)
+        run: python -m pytest
       - name: Tipos
         run: mypy src --ignore-missing-imports

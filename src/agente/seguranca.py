@@ -19,6 +19,8 @@ import pandas as pd
 from .parametros import AREAS_FOLHA, CC_FOLHA, MAX_NOME, MAX_TEXTO_LLM
 from .tipos import Decisao
 
+MIN_DIGITOS_DOCUMENTO = 9  # 9 dígitos ou mais seguidos parecem conta, CPF ou CNPJ
+
 
 def limpar_texto_pedido(s, maximo=MAX_NOME):
     """Deixa só letras, números, espaço e pontuação comum. Corta no tamanho máximo."""
@@ -59,7 +61,7 @@ def resposta_segura(texto, protocolo=""):
     if re.search(r"\d{5,}", t):
         return False
     for trecho in re.findall(r"\d[\d/\s-]*\d", t):
-        if len(re.sub(r"\D", "", trecho)) >= 9:
+        if len(re.sub(r"\D", "", trecho)) >= MIN_DIGITOS_DOCUMENTO:
             return False
     return "BOL" not in t.upper().replace("BOLETO", "")
 
@@ -73,26 +75,66 @@ def pode_receber(area, cc, cc_area):
     return cc_area.get(cc) == area
 
 
+def protocolo_unico(out: Decisao) -> bool:
+    protocolo = out.get("protocolo")
+    return bool(protocolo) and "|" not in str(protocolo)
+
+
+def cc_com_evidencia(pg) -> bool:
+    """CC adivinhado (por frequência ou nome parecido) não autoriza envio."""
+    padrao = (
+        "comprovante" if pg.get("cc_norm") == pg["cc_resolvido"] else "desconhecido"
+    )
+    return pg.get("cc_origem", padrao) not in ORIGENS_SEM_EVIDENCIA
+
+
+def arquivo_confere(out: Decisao, pg) -> bool:
+    return not out.get("arquivo") or str(out["arquivo"]) == str(pg["arquivo"])
+
+
+ORIGENS_SEM_EVIDENCIA = ("frequencia", "cadastro_aproximado", "desconhecido")
+
+# Cada checagem: (função que devolve True se está certo, motivo do bloqueio).
+# A primeira que falhar bloqueia o envio.
+CHECAGENS = (
+    (
+        lambda out, pg, cc_area: cc_com_evidencia(pg),
+        "centro de custo sem evidência suficiente",
+    ),
+    (
+        lambda out, pg, cc_area: str(out.get("protocolo")) == str(pg["protocolo"]),
+        "protocolo divergente do pagamento selecionado",
+    ),
+    (
+        lambda out, pg, cc_area: arquivo_confere(out, pg),
+        "arquivo divergente do pagamento selecionado",
+    ),
+    (
+        lambda out, pg, cc_area: pode_receber(
+            out.get("area"), pg["cc_resolvido"], cc_area
+        ),
+        "solicitante sem permissão para este centro de custo",
+    ),
+    (
+        lambda out, pg, cc_area: resposta_segura(
+            out.get("resposta_rascunho"), out.get("protocolo")
+        ),
+        "resposta com número que parece conta ou código de barras",
+    ),
+)
+
+
 def trava_final(out: Decisao, cc_area: dict[str, str]) -> str | None:
-    """Última conferência antes de um envio. Devolve o motivo do bloqueio, ou None se está tudo certo."""
+    """Última conferência antes de um envio. Devolve o motivo do bloqueio, ou None se
+    está tudo certo."""
     if out.get("acao") != "enviar":
         return None
     pg = out.get("pagamento")
-    if pg is None or not out.get("protocolo") or "|" in str(out.get("protocolo")):
+    if pg is None or not protocolo_unico(out):
         return "envio sem um pagamento único"
-    if pg.get(
-        "cc_origem",
-        "comprovante" if pg.get("cc_norm") == pg["cc_resolvido"] else "desconhecido",
-    ) in ("frequencia", "cadastro_aproximado", "desconhecido"):
-        return "centro de custo sem evidência suficiente"
-    if str(out.get("protocolo")) != str(pg["protocolo"]):
-        return "protocolo divergente do pagamento selecionado"
-    if out.get("arquivo") and str(out["arquivo"]) != str(pg["arquivo"]):
-        return "arquivo divergente do pagamento selecionado"
-    if not pode_receber(out.get("area"), pg["cc_resolvido"], cc_area):
-        return "solicitante sem permissão para este centro de custo"
-    if not resposta_segura(out.get("resposta_rascunho"), out.get("protocolo")):
-        return "resposta com número que parece conta ou código de barras"
+    for confere, motivo in CHECAGENS:
+        if not confere(out, pg, cc_area):
+            return motivo
     return None
 
 

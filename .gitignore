@@ -26,3 +26,4 @@ htmlcov/
 # Banco local de memória: contém dados de solicitações pendentes
 *.sqlite3
 *.sqlite3-*
+.complexipy_cache/

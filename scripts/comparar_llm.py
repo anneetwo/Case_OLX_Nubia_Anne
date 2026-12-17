@@ -62,6 +62,131 @@ def _de_json(g):
     }
 
 
+CAMINHO_CACHE = os.path.join("resultados", "comparacao_llm_leituras.json")
+ESPERA_LIMITE_S = 30  # espera depois de bater no limite de requisições
+PEDIDOS_POR_MES = 8000
+
+
+def carregar_cache(caminho=CAMINHO_CACHE):
+    """O que o Gemini já leu fica salvo; se a rodada cair no meio, ela recomeça de onde parou."""
+    if not os.path.exists(caminho):
+        return {}
+    with open(caminho, encoding="utf-8") as arquivo:
+        return json.load(arquivo)
+
+
+def salvar_cache(cache, caminho=CAMINHO_CACHE):
+    os.makedirs(os.path.dirname(caminho), exist_ok=True)
+    with open(caminho, "w", encoding="utf-8") as arquivo:
+        json.dump(cache, arquivo, ensure_ascii=False)
+
+
+def chamar_gemini(llm, pedido):
+    """(leitura, latência em s, tokens [entrada, saída]). Se falhar, espera e tenta mais uma vez."""
+    entrada, saida = llm.tokens_entrada, llm.tokens_saida
+    inicio = time.time()
+    leitura, _ = llm.extrair(pedido["texto"], pedido["data_pedido"])
+    if leitura is None:
+        time.sleep(ESPERA_LIMITE_S)
+        inicio = time.time()
+        leitura, _ = llm.extrair(pedido["texto"], pedido["data_pedido"])
+    tokens = [llm.tokens_entrada - entrada, llm.tokens_saida - saida]
+    return leitura or {}, time.time() - inicio, tokens
+
+
+def leitura_do_pedido(llm, pedido, cache, intervalo):
+    """(leitura, latência): do cache se já foi lida; senão chama a API. Falha não vai para o cache."""
+    pid = pedido["id_pedido"]
+    if pid in cache:
+        return _de_json(cache[pid]["leitura"]), cache[pid]["latencia_s"]
+    leitura, latencia, tokens = chamar_gemini(llm, pedido)
+    if leitura:
+        cache[pid] = {
+            "leitura": _para_json(leitura),
+            "latencia_s": round(latencia, 2),
+            "tokens": tokens,
+        }
+        salvar_cache(cache)
+    time.sleep(intervalo)
+    return leitura, latencia
+
+
+def comparavel(campo, valor):
+    """Fornecedor é comparado normalizado; folha como booleano."""
+    if campo == "fornecedor_txt":
+        return norm_text(valor or "")
+    if campo == "folha":
+        return bool(valor)
+    return valor
+
+
+def comparar_campos(regras, leitura):
+    return {
+        f"igual_{c}": comparavel(c, regras.get(c)) == comparavel(c, leitura.get(c))
+        for c in CAMPOS
+    }
+
+
+def avaliar_com_leituras(pedidos, gabarito, leituras):
+    """Roda o agente com a leitura do Gemini no lugar das regras (modo "sempre")."""
+    pagamentos, _, _ = consolidar(BASE)
+    agente = Agente(
+        pagamentos,
+        os.path.join(BASE, "centros_de_custo.xlsx"),
+        llm=Gravado(leituras),
+        modo_llm="sempre",
+    )
+    return avaliar(pd.DataFrame(agente.processar(pedidos)), gabarito)
+
+
+def custo_mensal(cache, ids, modelo):
+    """(tokens de entrada por pedido, tokens de saída por pedido, custo em US$ para 8.000 pedidos)."""
+    lidos = [cache[i] for i in ids if i in cache]
+    n = max(len(lidos), 1)
+    entrada = sum(v["tokens"][0] for v in lidos) / n
+    saida = sum(v["tokens"][1] for v in lidos) / n
+    preco_entrada, preco_saida = PRECO.get(modelo, PRECO["gemini-3.5-flash-lite"])
+    return (
+        entrada,
+        saida,
+        PEDIDOS_POR_MES * (entrada * preco_entrada + saida * preco_saida) / 1e6,
+    )
+
+
+def montar_resumo(llm, comparacao, avaliacao, cache):
+    entrada, saida, custo = custo_mensal(cache, comparacao["id_pedido"], llm.modelo)
+    return [
+        f"Modelo: {llm.modelo} | pedidos: {len(comparacao)} | chamadas nesta rodada: {llm.chamadas} "
+        f"| falhas: {int(comparacao['falhou'].sum())}",
+        f"Latência média: {comparacao['latencia_s'].mean():.2f}s",
+        f"Tokens por pedido: {entrada:.0f} de entrada e {saida:.0f} de saída",
+        f"Custo estimado com o Gemini em todos os 8.000 pedidos do mês: US$ {custo:.2f}",
+        *[
+            f"Concordância com as regras em {c}: {comparacao[f'igual_{c}'].mean():.1%}"
+            for c in CAMPOS
+        ],
+        f"Agente com a leitura do Gemini: acerto da ação {avaliacao['acerto_acao']:.1%} | "
+        f"ação + protocolo {avaliacao['acerto_completo']:.1%} | envios indevidos {avaliacao['envios_indevidos']}",
+    ]
+
+
+def salvar_resultados(comparacao, avaliacao, resumo):
+    os.makedirs("resultados", exist_ok=True)
+    erros = avaliacao["merge"][~avaliacao["merge"]["ok"]]
+    comparacao.to_csv(os.path.join("resultados", "comparacao_llm.csv"), index=False)
+    erros[["id_pedido", "acao_gab", "acao", "protocolo_gab", "protocolo"]].to_csv(
+        os.path.join("resultados", "comparacao_llm_erros.csv"), index=False
+    )
+    with open(
+        os.path.join("resultados", "comparacao_llm.md"), "w", encoding="utf-8"
+    ) as f:
+        f.write(
+            "# Gemini x regras nos 200 pedidos do treino\n\n"
+            + "\n".join(f"- {r}" for r in resumo)
+            + "\n"
+        )
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument(
@@ -72,109 +197,31 @@ def main():
     if not chave:
         sys.exit("Defina GEMINI_API_KEY (crie a chave no Google AI Studio).")
     llm = ExtratorLLM(modelo_gemini(chave), configuracoes={"temperature": 0})
-    gab = pd.read_csv(os.path.join(BASE, "treino", "respostas_treino.csv"))
-    ped = ler_pedidos(BASE)
-    ped = ped[ped["id_pedido"].isin(gab["id_pedido"])]
-
-    # o que o Gemini já leu fica salvo; se a rodada cair no meio, ela recomeça de onde parou
-    os.makedirs("resultados", exist_ok=True)
-    cache_path = os.path.join("resultados", "comparacao_llm_leituras.json")
-    cache = {}
-    if os.path.exists(cache_path):
-        with open(cache_path, encoding="utf-8") as arquivo:
-            cache = json.load(arquivo)
+    gabarito = pd.read_csv(os.path.join(BASE, "treino", "respostas_treino.csv"))
+    pedidos = ler_pedidos(BASE)
+    pedidos = pedidos[pedidos["id_pedido"].isin(gabarito["id_pedido"])]
+    cache = carregar_cache()
 
     linhas, leituras = [], {}
-    for _, p in ped.iterrows():
-        regras = extrair(p["texto"], p["data_pedido"])
-        pid = p["id_pedido"]
-        if pid in cache:
-            g, lat = _de_json(cache[pid]["leitura"]), cache[pid]["latencia_s"]
-        else:
-            t0, e0, s0 = time.time(), llm.tokens_entrada, llm.tokens_saida
-            g, _ = llm.extrair(p["texto"], p["data_pedido"])
-            if g is None:  # limite de requisições: espera e tenta mais uma vez
-                time.sleep(30)
-                t0 = time.time()
-                g, _ = llm.extrair(p["texto"], p["data_pedido"])
-            lat = time.time() - t0
-            g = g or {}
-            if g:  # falha não fica salva, para ser tentada de novo
-                cache[pid] = {
-                    "leitura": _para_json(g),
-                    "latencia_s": round(lat, 2),
-                    "tokens": [llm.tokens_entrada - e0, llm.tokens_saida - s0],
-                }
-                with open(cache_path, "w", encoding="utf-8") as f:
-                    json.dump(cache, f, ensure_ascii=False)
-            time.sleep(args.intervalo)
-        leituras[p["texto"]] = g
-        linha = {
-            "id_pedido": p["id_pedido"],
-            "latencia_s": round(lat, 2),
-            "falhou": not g,
-        }
-        for c in CAMPOS:
-            a, b = regras.get(c), g.get(c)
-            if c == "fornecedor_txt":
-                a, b = norm_text(a or ""), norm_text(b or "")
-            if c == "folha":
-                a, b = bool(a), bool(b)
-            linha[f"igual_{c}"] = a == b
-        linhas.append(linha)
+    for _, pedido in pedidos.iterrows():
+        leitura, latencia = leitura_do_pedido(llm, pedido, cache, args.intervalo)
+        leituras[pedido["texto"]] = leitura
+        linhas.append(
+            {
+                "id_pedido": pedido["id_pedido"],
+                "latencia_s": round(latencia, 2),
+                "falhou": not leitura,
+                **comparar_campos(
+                    extrair(pedido["texto"], pedido["data_pedido"]), leitura
+                ),
+            }
+        )
 
     print("Rodando o agente com a leitura do Gemini...")
-    pag, _, _ = consolidar(BASE)
-    ag = Agente(
-        pag,
-        os.path.join(BASE, "centros_de_custo.xlsx"),
-        llm=Gravado(leituras),
-        modo_llm="sempre",
-    )
-    dec = pd.DataFrame(ag.processar(ped))
-    av = avaliar(dec, gab)
-    erros = av["merge"][~av["merge"]["ok"]][
-        ["id_pedido", "acao_gab", "acao", "protocolo_gab", "protocolo"]
-    ]
-
-    df = pd.DataFrame(linhas)
-    os.makedirs("resultados", exist_ok=True)
-    df.to_csv(os.path.join("resultados", "comparacao_llm.csv"), index=False)
-    erros.to_csv(os.path.join("resultados", "comparacao_llm_erros.csv"), index=False)
-
-    n = len(df)
-    lidos = [cache[i] for i in df["id_pedido"] if i in cache]
-    tot_e = sum(v["tokens"][0] for v in lidos)
-    tot_s = sum(v["tokens"][1] for v in lidos)
-    ent, sai = tot_e / max(len(lidos), 1), tot_s / max(len(lidos), 1)
-    pe, ps = PRECO.get(llm.modelo, PRECO["gemini-3.5-flash-lite"])
-    custo_mes = 8000 * (ent * pe + sai * ps) / 1e6
-    resumo = (
-        [
-            f"Modelo: {llm.modelo} | pedidos: {n} | chamadas nesta rodada: {llm.chamadas} | falhas: {int(df['falhou'].sum())}",
-            f"Latência média: {df['latencia_s'].mean():.2f}s",
-            f"Tokens por pedido: {ent:.0f} de entrada e {sai:.0f} de saída",
-            f"Custo estimado com o Gemini em todos os 8.000 pedidos do mês: US$ {custo_mes:.2f}",
-        ]
-        + [
-            f"Concordância com as regras em {c}: {df[f'igual_{c}'].mean():.1%}"
-            for c in CAMPOS
-        ]
-        + [
-            (
-                f"Agente com a leitura do Gemini: acerto da ação {av['acerto_acao']:.1%} | "
-                f"ação + protocolo {av['acerto_completo']:.1%} | envios indevidos {av['envios_indevidos']}"
-            ),
-        ]
-    )
-    with open(
-        os.path.join("resultados", "comparacao_llm.md"), "w", encoding="utf-8"
-    ) as f:
-        f.write(
-            "# Gemini x regras nos 200 pedidos do treino\n\n"
-            + "\n".join(f"- {r}" for r in resumo)
-            + "\n"
-        )
+    avaliacao = avaliar_com_leituras(pedidos, gabarito, leituras)
+    comparacao = pd.DataFrame(linhas)
+    resumo = montar_resumo(llm, comparacao, avaliacao, cache)
+    salvar_resultados(comparacao, avaliacao, resumo)
     print("\n".join(resumo))
 
 
